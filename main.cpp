@@ -8,6 +8,25 @@
 #include "Token.h"
 #include "Scanner.h"
 
+#ifdef NUMBER_USE_INT64_VARIANT
+constexpr const char* NUMBER_IMPL = "int64_t + double variant";
+#else
+constexpr const char* NUMBER_IMPL = "double-only";
+#endif
+
+#ifdef NDEBUG
+constexpr const char* BUILD_TYPE = "Release";
+#else
+constexpr const char* BUILD_TYPE = "Debug";
+#endif
+
+void showVersion() {
+  std::cout << "Lox Interpreter v1.0\n"
+    << "Number implementation: " << NUMBER_IMPL << "\n"
+    << "Build type: " << BUILD_TYPE << "\n"
+    << "Compiled: " << __DATE__ << " " << __TIME__ << std::endl;
+}
+
 std::string read_file_contents(const std::string& file_name) {
   std::ifstream file(file_name);
   if (!file.is_open()) {
@@ -47,6 +66,10 @@ void tokenizePrompt() {
 }
 
 int main(const int argc, const char* argv[]) {
+  if (argc == 2 && std::strcmp(argv[1], "--version") == 0) {
+    showVersion();
+    return 0;
+  }
   if (argc < 2 or argc > 3) {
     std::cerr << "Usage: ./ltwi tokenize [input_file]" << std::endl;
     return 64;

@@ -1,5 +1,8 @@
 #include "Scanner.h"
 #include "Utils.h"
+#ifdef NUMBER_USE_INT64_VARIANT
+#include "Number.hpp"
+#endif // NUMBER_USE_INT64_VARIANT
 #include <format>
 
 Scanner::Scanner(const std::string &source): source(source) {
@@ -120,16 +123,37 @@ void Scanner::string() {
 }
 
 void Scanner::number() {
+#ifdef NUMBER_USE_INT64_VARIANT
+  bool has_dot = false;
+#endif
   while (Utils::is_digit(peek())) advance();
 
   if (peek() == '.' && Utils::is_digit(peek(1))) {
+#ifdef NUMBER_USE_INT64_VARIANT
+    has_dot = true;
+#endif
     // Consume the "."
     advance();
 
     while (Utils::is_digit(peek())) advance();
   }
 
+#ifdef NUMBER_USE_INT64_VARIANT
+  if (!has_dot) {
+    int64_t value;
+    auto s = source.substr(startPos, currentPos - startPos);
+    auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), value);
+    if (ec == std::errc() && ptr == s.data() + s.size()) {
+      std::cout << value << std::endl;
+      addToken(TokenType::NUMBER, Number(value));
+      return;
+    }
+  }
+
+  addToken(TokenType::NUMBER, Number(std::stod(source.substr(startPos, currentPos - startPos))));
+#else
   addToken(TokenType::NUMBER, std::stod(source.substr(startPos, currentPos - startPos)));
+#endif
 }
 
 void Scanner::identifier() {
