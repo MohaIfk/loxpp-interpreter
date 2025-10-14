@@ -1,6 +1,6 @@
 #include "Token.h"
 #include <iostream>
-Token::Token(const TokenType type, const std::string &lexeme, const Literal& literal, const unsigned int line): type(type), lexeme(lexeme), literal(literal), line(line) {}
+Token::Token(const TokenType type, const std::string &lexeme, const Object& literal, const unsigned int line): type(type), lexeme(lexeme), literal(literal), line(line) {}
 
 Token::~Token() {}
 

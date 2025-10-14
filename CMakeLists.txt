@@ -13,3 +13,6 @@ add_executable(ltwi main.cpp
         Scanner.cpp
         Token.cpp
         Utils.cpp)
+
+add_executable(GenerateAst
+        tools/GenerateAst.cpp)

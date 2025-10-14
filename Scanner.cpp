@@ -32,7 +32,7 @@ void Scanner::addToken(const TokenType tokenType) {
   addToken(tokenType, std::monostate{});
 }
 
-void Scanner::addToken(TokenType tokenType, Literal literal) {
+void Scanner::addToken(TokenType tokenType, Object literal) {
   std::string text = source.substr(startPos, currentPos - startPos);
   tokens.push_back({tokenType, text, literal, line});
 }
