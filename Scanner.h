@@ -17,9 +17,10 @@ private:
   void scanToken();
   char advance();
   bool match(char expected);
-  char peek() const;
+  char peek(int i = 0) const;
 
   void string();
+  void number();
 
   std::string source;
   std::vector<Token> tokens;

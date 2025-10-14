@@ -51,6 +51,10 @@ void Scanner::scanToken() {
     case '\n': line++; break;
     case '"' : string(); break;
     default:
+      if (Utils::is_digit(c)) {
+        number();
+        break;
+      }
       Utils::error(line, std::format("Unexpected character: {}.", c));
       hadError = true;
       break;
@@ -68,9 +72,9 @@ bool Scanner::match(const char expected) {
   return true;
 }
 
-char Scanner::peek() const {
-  if (isAtEnd()) return '\0';
-  return source[currentPos];
+char Scanner::peek(const int i) const {
+  if ((currentPos+i) >= source.size()) return '\0';
+  return source[currentPos+i];
 }
 
 void Scanner::string() {
@@ -89,4 +93,17 @@ void Scanner::string() {
 
   std::string value = source.substr(startPos+1, currentPos - startPos - 1);
   addToken(TokenType::STRING, value);
+}
+
+void Scanner::number() {
+  while (Utils::is_digit(peek())) advance();
+
+  if (peek() == '.' && Utils::is_digit(peek(1))) {
+    // Consume the "."
+    advance();
+
+    while (Utils::is_digit(peek())) advance();
+  }
+
+  addToken(TokenType::NUMBER, std::stod(source.substr(startPos, currentPos - startPos)));
 }
