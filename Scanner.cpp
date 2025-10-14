@@ -6,10 +6,10 @@ Scanner::Scanner(const std::string &source): source(source) {}
 Scanner::~Scanner() {}
 
 void Scanner::addToken(const TokenType tokenType) {
-  addToken(tokenType, nullptr);
+  addToken(tokenType, std::monostate{});
 }
 
-void Scanner::addToken(TokenType tokenType, literal_t* literal) {
+void Scanner::addToken(TokenType tokenType, Literal literal) {
   std::string text = source.substr(startPos, currentPos - startPos);
   tokens.push_back({tokenType, text, literal, line});
 }
@@ -24,7 +24,7 @@ std::vector<Token>& Scanner::scanTokens() {
     scanToken();
   }
 
-  tokens.push_back(Token{TokenType::END_OF_FILE, "", nullptr, line});
+  tokens.push_back(Token{TokenType::END_OF_FILE, "", std::monostate{}, line});
   return tokens;
 }
 
@@ -51,7 +51,7 @@ void Scanner::scanToken() {
     case '\n': line++; break;
     case '"' : string(); break;
     default:
-      Utils::error(line, std::format("Unexpected character: {}", c));
+      Utils::error(line, std::format("Unexpected character: {}.", c));
       hadError = true;
       break;
   }
@@ -71,4 +71,22 @@ bool Scanner::match(const char expected) {
 char Scanner::peek() const {
   if (isAtEnd()) return '\0';
   return source[currentPos];
+}
+
+void Scanner::string() {
+  while (peek() != '"' && !isAtEnd()) {
+    if (peek() == '\n') line++;
+    advance();
+  }
+
+  if (isAtEnd()) {
+    Utils::error(line-1, "Unterminated string.");
+    return;
+  }
+
+  // The closing ".
+  advance();
+
+  std::string value = source.substr(startPos+1, currentPos - startPos - 1);
+  addToken(TokenType::STRING, value);
 }

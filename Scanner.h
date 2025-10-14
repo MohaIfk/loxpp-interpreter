@@ -11,7 +11,7 @@ public:
   std::vector<Token>& scanTokens();
 private:
   void addToken(TokenType tokenType);
-  void addToken(TokenType tokenType, literal_t* literal);
+  void addToken(TokenType tokenType, Literal literal);
 
   bool isAtEnd() const;
   void scanToken();
