@@ -2,6 +2,7 @@
 #include "Token.h"
 #include  <vector>
 #include  <string>
+#include <unordered_map>
 
 class Scanner {
 public:
@@ -21,6 +22,8 @@ private:
 
   void string();
   void number();
+  void identifier();
+  void comment();
 
   std::string source;
   std::vector<Token> tokens;
@@ -30,4 +33,6 @@ private:
   unsigned int currentPos = 0;
   unsigned int currentLine = 1;
   unsigned int line = 1;
+
+  std::unordered_map<std::string, TokenType> keywords;
 };

@@ -9,4 +9,14 @@ namespace Utils {
   inline bool is_digit(const char c) {
     return c >= '0' && c <= '9';
   };
+
+  inline bool is_alpha(const char c) {
+    return (c >= 'a' && c <= 'z') ||
+           (c >= 'A' && c <= 'Z') ||
+            c == '_';
+  }
+
+  inline bool is_alphaNumeric(const char c) {
+    return is_alpha(c) || is_digit(c);
+  }
 };

@@ -2,7 +2,27 @@
 #include "Utils.h"
 #include <format>
 
-Scanner::Scanner(const std::string &source): source(source) {}
+Scanner::Scanner(const std::string &source): source(source) {
+  keywords.insert({
+    {"and",    TokenType::AND},
+    {"class",  TokenType::CLASS},
+    {"else",   TokenType::ELSE},
+    {"false",  TokenType::FALSE},
+    {"for",    TokenType::FOR},
+    {"fun",    TokenType::FUN},
+    {"if",     TokenType::IF},
+    {"nil",    TokenType::NIL},
+    {"or",     TokenType::OR},
+    {"print",  TokenType::PRINT},
+    {"return", TokenType::RETURN},
+    {"super",  TokenType::SUPER},
+    {"this",   TokenType::THIS},
+    {"true",   TokenType::TRUE},
+    {"var",    TokenType::VAR},
+    {"while",  TokenType::WHILE}
+  });
+}
+
 Scanner::~Scanner() {}
 
 void Scanner::addToken(const TokenType tokenType) {
@@ -44,7 +64,7 @@ void Scanner::scanToken() {
     case '=' : addToken(match('=') ? TokenType::EQUAL_EQUAL : TokenType::EQUAL); break;
     case '<' : addToken(match('=') ? TokenType::LESS_EQUAL : TokenType::LESS); break;
     case '>' : addToken(match('=') ? TokenType::GREATER_EQUAL : TokenType::GREATER); break;
-    case '/' : if (match('/')) {while (peek() != '\n' && !isAtEnd()) advance();} else {addToken(TokenType::SLASH);} break;
+    case '/' : if (match('/')) {while (peek() != '\n' && !isAtEnd()) advance();} else {if (match('*')) {comment();} else {addToken(TokenType::SLASH);}} break;
     case ' ':
     case '\r':
     case '\t': break;
@@ -53,6 +73,10 @@ void Scanner::scanToken() {
     default:
       if (Utils::is_digit(c)) {
         number();
+        break;
+      }
+      if (Utils::is_alpha(c)) {
+        identifier();
         break;
       }
       Utils::error(line, std::format("Unexpected character: {}.", c));
@@ -106,4 +130,22 @@ void Scanner::number() {
   }
 
   addToken(TokenType::NUMBER, std::stod(source.substr(startPos, currentPos - startPos)));
+}
+
+void Scanner::identifier() {
+  while (Utils::is_alphaNumeric(peek())) advance();
+
+  const std::string value = source.substr(startPos, currentPos - startPos);
+  const auto it = keywords.find(value);
+  const auto tokenType = (it != keywords.end()) ? it->second : TokenType::IDENTIFIER;
+  addToken(tokenType);
+}
+
+void Scanner::comment() {
+  while (peek() != '*' or peek(1) != '/')
+    advance();
+
+  // Consume the "*/"
+  advance();
+  advance();
 }

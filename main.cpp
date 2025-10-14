@@ -21,24 +21,45 @@ std::string read_file_contents(const std::string& file_name) {
   return buffer.str();
 }
 
+void run(const std::string& contents) {
+  Scanner scanner(contents);
+
+  for (const std::vector<Token> tokens = scanner.scanTokens(); Token t : tokens) {
+    std::cout << t << "\n";
+  }
+
+  std::cout << std::endl;
+}
+
+void tokenizeFile(const std::string& file_name) {
+  const std::string file_contents = read_file_contents(file_name);
+  run(file_contents);
+}
+
+void tokenizePrompt() {
+  while (true) {
+    std::cout << "> " << std::flush;
+    std::string input;
+    std::getline(std::cin, input);
+    if (input.empty()) break;
+    run(input);
+  }
+}
+
 int main(const int argc, const char* argv[]) {
-  if (argc < 3) {
-    std::cerr << "Usage: ./ltwi tokenize <input_file>" << std::endl;
+  if (argc < 2 or argc > 3) {
+    std::cerr << "Usage: ./ltwi tokenize [input_file]" << std::endl;
     return 64;
   }
 
   const std::string commode = argv[1];
   if (commode == "tokenize") {
-    const std::string file_contents = read_file_contents(argv[2]);
-    Scanner scanner(file_contents);
-
-    for (const std::vector<Token> tokens = scanner.scanTokens(); Token t : tokens) {
-      std::cout << t << "\n";
-    }
-
-    std::cout << std::endl;
+    if (argc == 3)
+      tokenizeFile(argv[2]);
+    else
+      tokenizePrompt();
   } else {
-    std::cerr << "Usage: ./ltwi tokenize <input_file>" << std::endl;
+    std::cerr << "Usage: ./ltwi tokenize [input_file]" << std::endl;
     return 64;
   }
 
