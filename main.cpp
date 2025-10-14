@@ -7,13 +7,37 @@ enum class TokenType
 {
   END_OF_FILE = -1,
   LEFT_PAREN = '(',
-  RIGHT_PAREN = ')'
+  RIGHT_PAREN = ')',
+  LEFT_BRACE = '{',
+  RIGHT_BRACE = '}',
+  LEFT_BRACK = '[',
+  RIGHT_BRACK = ']',
+  COMMA = ',',
+  COLON = ':',
+  SEMICOLON = ';',
+  PLUS = '+',
+  MINUS = '-',
+  STAR = '*',
+  SLASH = '/',
+  DOT = '.',
 };
 
 constexpr std::string_view toString(const TokenType token) {
   switch (token) {
     case TokenType::LEFT_PAREN: return "LEFT_PAREN";
     case TokenType::RIGHT_PAREN: return "RIGHT_PAREN";
+    case TokenType::LEFT_BRACE: return "LEFT_BRACE";
+    case TokenType::RIGHT_BRACE: return "RIGHT_BRACE";
+    case TokenType::LEFT_BRACK: return "LEFT_BRACK";
+    case TokenType::RIGHT_BRACK: return "RIGHT_BRACK";
+    case TokenType::COMMA: return "COMMA";
+    case TokenType::COLON: return "COLON";
+    case TokenType::SEMICOLON: return "SEMICOLON";
+    case TokenType::PLUS: return "PLUS";
+    case TokenType::MINUS: return "MINUS";
+    case TokenType::STAR: return "STAR";
+    case TokenType::SLASH: return "SLASH";
+    case TokenType::DOT: return "DOT";
     default: return "UNKNOWN";
   }
 }
@@ -40,7 +64,7 @@ std::string read_file_contents(const std::string& file_name) {
     std::exit(EXIT_FAILURE);
   }
 
-  std::stringstream buffer;
+  std::ostringstream buffer;
   buffer << file.rdbuf();
   file.close();
   return buffer.str();
