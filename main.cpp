@@ -44,10 +44,10 @@ std::string read_file_contents(const std::string& file_name) {
 
 void run(const std::string& contents) {
   Scanner scanner(contents);
-  Interpreter::Interpreter interpreter{};
+  static Interpreter::Interpreter interpreter{};
   const std::vector<Token> tokens = scanner.scanTokens();
   Parser::Parser parser(tokens);
-  std::vector<StmtPtr> stmts = parser.parse();
+  const std::vector<StmtPtr> stmts = parser.parse();
   if (parser.hadError) {
     std::cerr << "Parse error" << std::endl;
     return;

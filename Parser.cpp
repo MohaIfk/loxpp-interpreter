@@ -46,7 +46,7 @@ namespace Parser {
   Parser::Parser(const std::vector<Token> &tokens) : tokens(tokens) {}
 
   ExprPtr Parser::expression() {
-    return comma();
+    return assignment();
   }
 
   ExprPtr Parser::comma() {
@@ -63,16 +63,17 @@ namespace Parser {
   }
 
   ExprPtr Parser::assignment() {
-    if (match(TokenType::IDENTIFIER)) {
-      Token iden = previous();
-      if (match(TokenType::EQUAL)) {
-        Token op = previous();
-        ExprPtr expr = assignment();
-        return std::make_unique<Expr::Binary>(std::move(std::make_unique<Expr::Literal>(iden.literal)), std::move(op), std::move(expr));
+    ExprPtr expr = equality();
+    if (match(TokenType::EQUAL)) {
+      const Token equals = previous();
+      ExprPtr value = assignment();
+      if (auto d = dynamic_cast<Expr::Variable*>(expr.get()); d != nullptr) {
+        Token name = d->name;
+        return std::make_unique<Expr::Assign>(name, std::move(value));
       }
-      throw error(peek(), "Expect EQUAL.");
+      error(equals, "Invalid assignment target.");
     }
-    return logic_or();
+    return expr;
   }
 
   ExprPtr Parser::logic_or() {
@@ -176,6 +177,17 @@ namespace Parser {
     throw error(peek(), "Expect expression.");
   }
 
+  StmtPtr Parser::block() {
+    auto statements = std::make_unique<std::vector<std::unique_ptr<Stmt::Stmt>>>();
+
+    while (!check(TokenType::RIGHT_BRACE) && !isAtEnd()) {
+      statements->push_back(std::move(declaration()));
+    }
+
+    consume(TokenType::RIGHT_BRACE, "Expect '}' after block.");
+    return std::make_unique<Stmt::Block>(std::move(statements));
+  }
+
   StmtPtr Parser::printStatement() {
     ExprPtr expr = expression();
     consume(TokenType::SEMICOLON, "Expect ';' after value.");
@@ -202,6 +214,7 @@ namespace Parser {
 
   StmtPtr Parser::statement() {
     if (match(TokenType::PRINT)) return printStatement();
+    if (match(TokenType::LEFT_BRACE)) return block();
 
     return expressionStatement();
   }
@@ -216,13 +229,16 @@ namespace Parser {
     }
   }
 
-
   std::vector<StmtPtr> Parser::parse() {
-    std::vector<StmtPtr> stmts;
-    while (!isAtEnd()) {
-      stmts.push_back(declaration());
+    try {
+      std::vector<StmtPtr> stmts;
+      while (!isAtEnd()) {
+        stmts.push_back(declaration());
+      }
+      return stmts;
+    } catch (ParseError &e) {
+      return {};
     }
-    return stmts;
   }
 
   void Parser::synchronize() {

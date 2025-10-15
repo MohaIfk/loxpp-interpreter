@@ -7,17 +7,12 @@
 #include <iostream>
 #include <vector>
 #include "Parser.h"
+#include  "Environment.h"
+#include "Errors.h"
 
 namespace Interpreter {
-  class RuntimeError final : public std::runtime_error {
-  public:
-    Token token;
-    using std::runtime_error::runtime_error;
-
-    RuntimeError(const Token &token, const std::string &message) : std::runtime_error(message), token(token) {};
-  };
-
   class Interpreter final : public Expr::ExprVisitor, public Stmt::StmtVisitor {
+    std::shared_ptr<Environment::Environment> environment;
     Object evaluate(const Expr::Expr& expr);
     bool isTruthy(const Object& obj) const;
     bool isEqual(const Object& obj1, const Object& obj2) const;
@@ -26,8 +21,10 @@ namespace Interpreter {
     static void checkNumberOperand(const Token &token, const Object& left, const Object& right);
   public:
     bool has_error = false;
+    Interpreter();
     ~Interpreter() override;
 
+    Object visitAssign(const Expr::Assign &expr) override;
     Object visitBinary(const Expr::Binary& expr) override;
     Object visitGrouping(const Expr::Grouping& expr) override;
     Object visitLiteral(const Expr::Literal& expr) override;
@@ -37,8 +34,10 @@ namespace Interpreter {
     void visitExpression(const Stmt::Expression &stmt) override;
     void visitPrint(const Stmt::Print &stmt) override;
     void visitVar(const Stmt::Var &stmt) override;
+    void visitBlock(const Stmt::Block &stmt) override;
 
     void execute(const Stmt::Stmt& stmt);
+    void executeBlock(const std::vector<StmtPtr> &stmts, const std::shared_ptr<Environment::Environment> &block_environment);
     void interpret(const std::vector<StmtPtr> &expr);
   };
 }

@@ -1,9 +1,11 @@
 #include "Interpreter.h"
 
 namespace Interpreter {
-  Interpreter::~Interpreter() {
-
+  Interpreter::Interpreter() {
+    environment = std::make_shared<Environment::Environment>();
   }
+
+  Interpreter::~Interpreter() {}
 
   Object Interpreter::evaluate(const Expr::Expr &expr) {
     return expr.accept(*this);
@@ -46,7 +48,6 @@ namespace Interpreter {
       }, obj1, obj2);
   }
 
-
   void Interpreter::checkNumberOperand(const Token &token, const Object &operand) {
     if (std::holds_alternative<Number>(operand)) return;
     throw RuntimeError(token, "Operand must be a number.");
@@ -55,6 +56,12 @@ namespace Interpreter {
   void Interpreter::checkNumberOperand(const Token &token, const Object &left, const Object &right) {
     if (std::holds_alternative<Number>(left) && std::holds_alternative<Number>(right)) return;
     throw RuntimeError(token, "Operand must be a number.");
+  }
+
+  Object Interpreter::visitAssign(const Expr::Assign &expr) {
+    Object value = evaluate(*expr.value);
+    environment->assign(expr.name, std::move(value));
+    return value;
   }
 
   Object Interpreter::visitBinary(const Expr::Binary &expr) {
@@ -132,9 +139,8 @@ namespace Interpreter {
   }
 
   Object Interpreter::visitVariable(const Expr::Variable &expr) {
-    return std::monostate{};
+    return environment->get(expr.name);
   }
-
 
   void Interpreter::visitExpression(const Stmt::Expression &stmt) {
     evaluate(*stmt.expression);
@@ -146,12 +152,35 @@ namespace Interpreter {
   }
 
   void Interpreter::visitVar(const Stmt::Var &stmt) {
+    Object value = std::monostate{};
+    if (stmt.initializer != nullptr) {
+      value = evaluate(*stmt.initializer);
+    }
 
+    environment->define(stmt.name.lexeme, value);
   }
 
+  void Interpreter::visitBlock(const Stmt::Block &stmt) {
+    auto block_environment = std::make_shared<Environment::Environment>(environment);
+    executeBlock(*stmt.statements, block_environment);
+  }
 
   void Interpreter::execute(const Stmt::Stmt &stmt) {
     stmt.accept(*this);
+  }
+
+  void Interpreter::executeBlock(const std::vector<StmtPtr> &stmts, const std::shared_ptr<Environment::Environment> &block_environment) {
+    const auto previous = environment;
+    try {
+      environment = block_environment;
+      for (const auto &stmt : stmts) {
+        execute(*stmt);
+      }
+    } catch (...) {
+      environment = previous;
+      std::cerr << "Error in execution" << std::endl;
+    }
+    environment = previous;
   }
 
   void Interpreter::interpret(const std::vector<StmtPtr> &stmts) {

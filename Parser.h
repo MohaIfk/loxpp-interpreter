@@ -4,19 +4,12 @@
 #include "Expr.hpp"
 #include "Stmt.hpp"
 #include <vector>
+#include "Errors.h"
 
 using ExprPtr = std::unique_ptr<Expr::Expr>;
 using StmtPtr = std::unique_ptr<Stmt::Stmt>;
 
 namespace Parser {
-
-  class ParseError: std::runtime_error {
-  public:
-    using std::runtime_error::runtime_error;
-
-    ParseError() : std::runtime_error("Parse error") {};
-  };
-
   class Parser {
     std::vector<Token> tokens;
     size_t current = 0;
@@ -46,6 +39,8 @@ namespace Parser {
     ExprPtr factor();
     ExprPtr unary();
     ExprPtr primary();
+
+    StmtPtr block();
 
     StmtPtr printStatement();
     StmtPtr expressionStatement();

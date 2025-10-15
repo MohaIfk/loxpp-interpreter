@@ -55,7 +55,7 @@ void defineAst(const std::string& outputDir, const std::string& baseName, std::v
   std::ofstream outputFile(outputDirPath, std::ios::out);
   outputFile << "#pragma once\n" << "#include \"Token.h\"\n" << std::endl;
   for (const auto& incl : includes) {
-    outputFile << "#include \"" << incl << "\"\n" << std::endl;
+    outputFile << "#include " << incl << "\n" << std::endl;
   }
   outputFile << "\n";
   outputFile << "namespace " << baseName << " {\n";
@@ -98,6 +98,7 @@ int main(int argc, char **argv) {
   std::string outputDir = argv[1];
 
   defineAst(outputDir, "Expr", {
+    "Assign   ! Token name, std::unique_ptr<Expr> value",
     "Binary   ! std::unique_ptr<Expr> left, Token _operator, std::unique_ptr<Expr> right",
     "Grouping ! std::unique_ptr<Expr> expression",
     "Literal  ! Object value",
@@ -106,8 +107,10 @@ int main(int argc, char **argv) {
   }, {}, "Object");
 
   defineAst(outputDir, "Stmt", {
+    "Block      ! std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> statements",
     "Expression ! std::unique_ptr<Expr::Expr> expression",
+    "If         ! std::unique_ptr<Expr::Expr> condition, std::unique_ptr<Stmt> thenBranch, std::unique_ptr<Stmt> elseBranch",
     "Print      ! std::unique_ptr<Expr::Expr> expression",
     "Var        ! Token name, std::unique_ptr<Expr::Expr> initializer"
-  }, {"Expr.hpp"}, "void");
+  }, {"\"Expr.hpp\"", "<vector>"}, "void");
 }

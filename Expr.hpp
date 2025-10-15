@@ -5,6 +5,7 @@
 namespace Expr {
 
 // Forward declarations
+struct Assign;
 struct Binary;
 struct Grouping;
 struct Literal;
@@ -12,6 +13,7 @@ struct Unary;
 struct Variable;
 
 struct ExprVisitor {
+  virtual Object visitAssign(const Assign& expr) = 0;
   virtual Object visitBinary(const Binary& expr) = 0;
   virtual Object visitGrouping(const Grouping& expr) = 0;
   virtual Object visitLiteral(const Literal& expr) = 0;
@@ -24,6 +26,17 @@ struct Expr {
   virtual ~Expr() = default;
 
   virtual Object accept(ExprVisitor& visitor) const = 0;
+};
+
+struct Assign : Expr {
+  Token name;
+  std::unique_ptr<Expr> value;
+
+  explicit Assign(Token name, std::unique_ptr<Expr> value) : name(name),  value(std::move(value))  {}
+
+  Object accept(ExprVisitor& visitor) const override {
+    return visitor.visitAssign(*this);
+  }
 };
 
 struct Binary : Expr {

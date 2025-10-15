@@ -14,7 +14,8 @@ add_executable(ltwi main.cpp
         Token.cpp
         Parser.cpp
         Interpreter.cpp
-        Utils.cpp)
+        Utils.cpp
+        Environment.cpp)
 
 add_executable(GenerateAst
         tools/GenerateAst.cpp)

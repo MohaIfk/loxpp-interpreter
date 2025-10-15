@@ -3,16 +3,22 @@
 
 #include "Expr.hpp"
 
+#include <vector>
+
 
 namespace Stmt {
 
 // Forward declarations
+struct Block;
 struct Expression;
+struct If;
 struct Print;
 struct Var;
 
 struct StmtVisitor {
+  virtual void visitBlock(const Block& stmt) = 0;
   virtual void visitExpression(const Expression& stmt) = 0;
+  virtual void visitIf(const If& stmt) = 0;
   virtual void visitPrint(const Print& stmt) = 0;
   virtual void visitVar(const Var& stmt) = 0;
   virtual ~StmtVisitor() = default;
@@ -24,6 +30,16 @@ struct Stmt {
   virtual void accept(StmtVisitor& visitor) const = 0;
 };
 
+struct Block : Stmt {
+  std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> statements;
+
+  explicit Block(std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> statements) : statements(std::move(statements))  {}
+
+  void accept(StmtVisitor& visitor) const override {
+    return visitor.visitBlock(*this);
+  }
+};
+
 struct Expression : Stmt {
   std::unique_ptr<Expr::Expr> expression;
 
@@ -31,6 +47,18 @@ struct Expression : Stmt {
 
   void accept(StmtVisitor& visitor) const override {
     return visitor.visitExpression(*this);
+  }
+};
+
+struct If : Stmt {
+  std::unique_ptr<Expr::Expr> condition;
+  std::unique_ptr<Stmt> thenBranch;
+  std::unique_ptr<Stmt> elseBranch;
+
+  explicit If(std::unique_ptr<Expr::Expr> condition, std::unique_ptr<Stmt> thenBranch, std::unique_ptr<Stmt> elseBranch) : condition(std::move(condition)),  thenBranch(std::move(thenBranch)),  elseBranch(std::move(elseBranch))  {}
+
+  void accept(StmtVisitor& visitor) const override {
+    return visitor.visitIf(*this);
   }
 };
 
