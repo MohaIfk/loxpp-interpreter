@@ -2,25 +2,24 @@
 #include "TokenType.hpp"
 #include "Token.h"
 #include "Expr.hpp"
+#include "Stmt.hpp"
 #include <vector>
 
 using ExprPtr = std::unique_ptr<Expr::Expr>;
+using StmtPtr = std::unique_ptr<Stmt::Stmt>;
 
 namespace Parser {
 
   class ParseError: std::runtime_error {
   public:
-    using _Mybase = std::runtime_error;
+    using std::runtime_error::runtime_error;
 
-    explicit ParseError(const std::string& _Message) : _Mybase(_Message.c_str()) {}
-
-    explicit ParseError(const char* _Message) : _Mybase(_Message) {}
+    ParseError() : std::runtime_error("Parse error") {};
   };
 
   class Parser {
     std::vector<Token> tokens;
     size_t current = 0;
-    bool hadError = false;
 
     Token peek() const;
     Token previous() const;
@@ -32,6 +31,8 @@ namespace Parser {
 
     Token consume(TokenType type, const std::string &message);
     public:
+    bool hadError = false;
+
     Parser(const std::vector<Token> &tokens);
 
     ExprPtr expression();
@@ -45,7 +46,12 @@ namespace Parser {
     ExprPtr factor();
     ExprPtr unary();
     ExprPtr primary();
-    ExprPtr parse();
+
+    StmtPtr printStatement();
+    StmtPtr expressionStatement();
+    StmtPtr statement();
+
+    std::vector<StmtPtr> parse();
 
     void synchronize();
   };

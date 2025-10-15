@@ -33,13 +33,6 @@ namespace Parser {
   template<typename... Types> requires (std::is_same_v<Types, TokenType> && ...)
   bool Parser::match(Types... types) {
     return ((check(types) ? (advance(), true) : false) or ...);
-    // for (auto type : {types...}) {
-    //   if (check(type)) {
-    //     advance();
-    //     return true;
-    //   }
-    // }
-    // return false;
   }
 
   Token Parser::consume(const TokenType type, const std::string &message) {
@@ -181,14 +174,35 @@ namespace Parser {
     throw error(peek(), "Expect expression.");
   }
 
-  ExprPtr Parser::parse() {
-    try {
-      return expression();
-    } catch (ParseError&) {
-      return nullptr;
-    }
+  StmtPtr Parser::printStatement() {
+    ExprPtr expr = expression();
+    consume(TokenType::SEMICOLON, "Expect ';' after value.");
+    return std::make_unique<Stmt::Print>(std::move(expr));
   }
 
+  StmtPtr Parser::expressionStatement() {
+    ExprPtr expr = expression();
+    consume(TokenType::SEMICOLON, "Expect ';' after expression.");
+    return std::make_unique<Stmt::Expression>(std::move(expr));
+  }
+
+  StmtPtr Parser::statement() {
+    if (match(TokenType::PRINT)) return printStatement();
+
+    return expressionStatement();
+  }
+
+  std::vector<StmtPtr> Parser::parse() {
+    try {
+      std::vector<StmtPtr> stmts;
+      while (!isAtEnd()) {
+        stmts.push_back(statement());
+      }
+      return stmts;
+    } catch (const ParseError& e) {
+      return {};
+    }
+  }
 
   void Parser::synchronize() {
     advance();

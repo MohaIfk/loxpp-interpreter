@@ -1,8 +1,6 @@
 #include "Scanner.h"
 #include "Utils.h"
-#ifdef NUMBER_USE_INT64_VARIANT
 #include "Number.hpp"
-#endif // NUMBER_USE_INT64_VARIANT
 #include <format>
 
 Scanner::Scanner(const std::string &source): source(source) {
@@ -34,7 +32,7 @@ void Scanner::addToken(const TokenType tokenType) {
 
 void Scanner::addToken(TokenType tokenType, Object literal) {
   std::string text = source.substr(startPos, currentPos - startPos);
-  tokens.push_back({tokenType, text, literal, line});
+  tokens.push_back({tokenType, text, literal, line, startPos});
 }
 
 bool Scanner::isAtEnd() const {
@@ -47,7 +45,7 @@ std::vector<Token>& Scanner::scanTokens() {
     scanToken();
   }
 
-  tokens.push_back(Token{TokenType::END_OF_FILE, "", std::monostate{}, line});
+  tokens.push_back(Token{TokenType::END_OF_FILE, "", std::monostate{}, line, startPos});
   return tokens;
 }
 
@@ -118,42 +116,33 @@ void Scanner::string() {
   // The closing ".
   advance();
 
-  std::string value = source.substr(startPos+1, currentPos - startPos - 1);
+  std::string value = source.substr(startPos + 1, currentPos - startPos - 2);
   addToken(TokenType::STRING, value);
 }
 
 void Scanner::number() {
-#ifdef NUMBER_USE_INT64_VARIANT
   bool has_dot = false;
-#endif
   while (Utils::is_digit(peek())) advance();
 
   if (peek() == '.' && Utils::is_digit(peek(1))) {
-#ifdef NUMBER_USE_INT64_VARIANT
     has_dot = true;
-#endif
     // Consume the "."
     advance();
 
     while (Utils::is_digit(peek())) advance();
   }
 
-#ifdef NUMBER_USE_INT64_VARIANT
   if (!has_dot) {
     int64_t value;
     auto s = source.substr(startPos, currentPos - startPos);
     auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), value);
     if (ec == std::errc() && ptr == s.data() + s.size()) {
-      std::cout << value << std::endl;
       addToken(TokenType::NUMBER, Number(value));
       return;
     }
   }
 
   addToken(TokenType::NUMBER, Number(std::stod(source.substr(startPos, currentPos - startPos))));
-#else
-  addToken(TokenType::NUMBER, std::stod(source.substr(startPos, currentPos - startPos)));
-#endif
 }
 
 void Scanner::identifier() {

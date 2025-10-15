@@ -12,10 +12,9 @@ endif()
 add_executable(ltwi main.cpp
         Scanner.cpp
         Token.cpp
-        Utils.cpp
         Parser.cpp
         Interpreter.cpp
-        Interpreter.h)
+        Utils.cpp)
 
 add_executable(GenerateAst
         tools/GenerateAst.cpp)

@@ -8,6 +8,7 @@
 #include "Token.h"
 #include "Scanner.h"
 #include "Parser.h"
+#include "Interpreter.h"
 
 #ifdef NUMBER_USE_INT64_VARIANT
 constexpr const char* NUMBER_IMPL = "int64_t + double variant";
@@ -43,19 +44,23 @@ std::string read_file_contents(const std::string& file_name) {
 
 void run(const std::string& contents) {
   Scanner scanner(contents);
+  Interpreter::Interpreter interpreter{};
   const std::vector<Token> tokens = scanner.scanTokens();
   Parser::Parser parser(tokens);
-  ExprPtr expr = parser.parse();
-  if (expr == nullptr) {
+  std::vector<StmtPtr> stmts = parser.parse();
+  if (parser.hadError) {
     std::cerr << "Parse error" << std::endl;
     return;
   }
-
-  for (Token t : tokens) {
-    std::cout << t << "\n";
+  interpreter.interpret(stmts);
+  if (interpreter.has_error) {
+    std::cerr << "Interpret error" << std::endl;
+    return;
   }
-
-  std::cout << std::endl;
+  // for (Token t : tokens) {
+  //   std::cout << t << "\n";
+  // }
+  // std::cout << std::endl;
 }
 
 void tokenizeFile(const std::string& file_name) {

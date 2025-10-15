@@ -5,6 +5,7 @@
 #include <limits>
 #include <string>
 
+#ifdef NUMBER_USE_INT64_VARIANT
 class Number {
   std::variant<int64_t, double> value;
 public:
@@ -208,3 +209,79 @@ public:
     return std::to_string(asDouble());
   }
 };
+#else
+class Number {
+  double value;
+public:
+  explicit Number(const int64_t number) : value(static_cast<double>(number)) {}
+  explicit Number(const int number) : value(static_cast<double>(number)) {}
+  explicit Number(const double number) : value(number) {}
+
+  constexpr bool isInteger() const { return false; }
+
+  constexpr bool hasNoFraction() const { return false; }
+
+  constexpr bool tryGetInteger(int64_t& number) const { return false; }
+
+  double asDouble() const {
+    return value;
+  }
+
+  void optimizeStorage() {}
+
+  Number operator+(const Number &other) const {
+    return Number(value + other.value);
+  }
+  Number operator-(const Number &other) const {
+    return Number(value - other.value);
+  }
+
+  Number operator*(const Number &other) const {
+    return Number(value * other.value);
+  }
+  Number operator/(const Number &other) const {
+    return Number(value / other.value);
+  }
+  Number operator-() const {
+    return Number(-value);
+  }
+  Number operator+() const {
+    return Number(+value);
+  }
+  Number operator++(int) const {
+    return Number(value + 1);
+  }
+  Number operator--(int) const {
+    return Number(value - 1);
+  }
+
+  bool operator==(const Number &other) const {
+    return value == other.value;
+  }
+  bool operator!=(const Number &other) const {
+    return value != other.value;
+  }
+  bool operator<(const Number &other) const {
+    return value < other.value;
+  }
+  bool operator<=(const Number &other) const {
+    return value <= other.value;
+  }
+  bool operator>(const Number &other) const {
+    return value > other.value;
+  }
+  bool operator>=(const Number &other) const {
+    return value >= other.value;
+  }
+
+  constexpr bool canBeExactInt64() const { return false; }
+
+  int64_t asInt64() const {
+    throw std::runtime_error("Number cannot be represented as int64_t");
+  }
+
+  std::string asString() const {
+    return std::to_string(value);
+  }
+};
+#endif

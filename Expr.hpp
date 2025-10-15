@@ -1,4 +1,4 @@
-#include <vector>
+#pragma once
 #include "Token.h"
 
 
@@ -10,22 +10,18 @@ struct Grouping;
 struct Literal;
 struct Unary;
 
-template<typename R>
 struct ExprVisitor {
-  virtual R visitBinary(const Binary& expr) = 0;
-  virtual R visitGrouping(const Grouping& expr) = 0;
-  virtual R visitLiteral(const Literal& expr) = 0;
-  virtual R visitUnary(const Unary& expr) = 0;
+  virtual Object visitBinary(const Binary& expr) = 0;
+  virtual Object visitGrouping(const Grouping& expr) = 0;
+  virtual Object visitLiteral(const Literal& expr) = 0;
+  virtual Object visitUnary(const Unary& expr) = 0;
   virtual ~ExprVisitor() = default;
 };
 
 struct Expr {
   virtual ~Expr() = default;
 
-  template<typename R>
-  R accept(ExprVisitor<R>& visitor) const {
-    throw std::runtime_error("accept() Not implemented");
-  }
+  virtual Object accept(ExprVisitor& visitor) const = 0;
 };
 
 struct Binary : Expr {
@@ -35,8 +31,7 @@ struct Binary : Expr {
 
   explicit Binary(std::unique_ptr<Expr> left, Token _operator, std::unique_ptr<Expr> right) : left(std::move(left)),  _operator(_operator),  right(std::move(right))  {}
 
-  template<typename R>
-  R accept(ExprVisitor<R>& visitor) const {
+  Object accept(ExprVisitor& visitor) const override {
     return visitor.visitBinary(*this);
   }
 };
@@ -46,8 +41,7 @@ struct Grouping : Expr {
 
   explicit Grouping(std::unique_ptr<Expr> expression) : expression(std::move(expression))  {}
 
-  template<typename R>
-  R accept(ExprVisitor<R>& visitor) const {
+  Object accept(ExprVisitor& visitor) const override {
     return visitor.visitGrouping(*this);
   }
 };
@@ -57,8 +51,7 @@ struct Literal : Expr {
 
   explicit Literal(Object value) : value(value)  {}
 
-  template<typename R>
-  R accept(ExprVisitor<R>& visitor) const {
+  Object accept(ExprVisitor& visitor) const override {
     return visitor.visitLiteral(*this);
   }
 };
@@ -69,8 +62,7 @@ struct Unary : Expr {
 
   explicit Unary(Token _operator, std::unique_ptr<Expr> right) : _operator(_operator),  right(std::move(right))  {}
 
-  template<typename R>
-  R accept(ExprVisitor<R>& visitor) const {
+  Object accept(ExprVisitor& visitor) const override {
     return visitor.visitUnary(*this);
   }
 };

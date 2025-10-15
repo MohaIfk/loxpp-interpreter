@@ -23,7 +23,7 @@ std::vector<std::string> split(const std::string_view sv, const std::string_view
   return result;
 }
 
-void defineType(std::ofstream& outputFile, const std::string& baseName, const std::string& className, const std::string& fieldList) {
+void defineType(std::ofstream& outputFile, const std::string& baseName, const std::string& className, const std::string& fieldList, const std::string &visitor_ret = "Object") {
   auto fields = split(fieldList, ", ");
 
   outputFile << "struct " << className << " : " << baseName << " {" << std::endl;
@@ -39,14 +39,13 @@ void defineType(std::ofstream& outputFile, const std::string& baseName, const st
     outputFile << " " << fieldName << "(" << (is_uptr? "std::move(" : "") << fieldName << (is_uptr? ")" : "") << ")" << (++i != fields.size() ? ", " : " ");
   }
   outputFile << " {}" << "\n\n";
-  outputFile << "  template<typename R>\n";
-  outputFile << "  R accept(" << baseName << "Visitor<R>& visitor) const {\n";
+  outputFile << "  " << visitor_ret << " accept(" << baseName << "Visitor& visitor) const override {\n";
   outputFile << "    return visitor.visit" << className << "(*this);\n";
   outputFile << "  }\n";
   outputFile << "};\n" << std::endl;
 }
 
-void defineAst(const std::string& outputDir, const std::string& baseName, std::vector<std::string> types) {
+void defineAst(const std::string& outputDir, const std::string& baseName, std::vector<std::string> types, std::vector<std::string> includes = {}, const std::string &visitor_ret = "Object") {
   std::filesystem::path outputDirPath = outputDir;
   outputDirPath /= baseName + ".hpp";
 
@@ -54,7 +53,10 @@ void defineAst(const std::string& outputDir, const std::string& baseName, std::v
   std::ranges::transform(baseName_lower, baseName_lower.begin(), ::tolower);
 
   std::ofstream outputFile(outputDirPath, std::ios::out);
-  outputFile << "#include <vector>\n" << "#include \"Token.h\"\n" << std::endl;
+  outputFile << "#pragma once\n" << "#include \"Token.h\"\n" << std::endl;
+  for (const auto& incl : includes) {
+    outputFile << "#include \"" << incl << "\"\n" << std::endl;
+  }
   outputFile << "\n";
   outputFile << "namespace " << baseName << " {\n";
   outputFile << "\n";
@@ -64,27 +66,23 @@ void defineAst(const std::string& outputDir, const std::string& baseName, std::v
     outputFile << "struct " << typeName << ";" << std::endl;
   }
   outputFile << "\n";
-  outputFile << "template<typename R>\n";
   outputFile << "struct " << baseName << "Visitor {\n";
   for (auto type : types) {
     auto typeName = trim(split(type, "!")[0]);
-    outputFile << "  virtual R visit" << typeName << "(const " << typeName << "& " << baseName_lower << ") = 0;\n";
+    outputFile << "  virtual " << visitor_ret << " visit" << typeName << "(const " << typeName << "& " << baseName_lower << ") = 0;\n";
   }
   outputFile << "  virtual ~" << baseName << "Visitor() = default;\n";
   outputFile << "};\n";
   outputFile << "\n";
   outputFile << "struct " << baseName << " {\n";
   outputFile << "  virtual ~" << baseName << "() = default;\n\n";
-  outputFile << "  template<typename R>\n";
-  outputFile << "  R accept(" << baseName << "Visitor<R>& visitor) const {\n";
-  outputFile << "    throw std::runtime_error(\"accept() Not implemented\");\n  }\n";
-  outputFile << "};\n\n";
+  outputFile << "  virtual " << visitor_ret << " accept(" << baseName << "Visitor& visitor) const = 0;\n};\n\n";
 
   for (auto type : types) {
     auto p = split(type, "!");
     std::string typeName = trim(p[0]);
     std::string fields = trim(p[1]);
-    defineType(outputFile, baseName, typeName, fields);
+    defineType(outputFile, baseName, typeName, fields, visitor_ret);
   }
   outputFile << "};\n";
   outputFile.flush();
@@ -104,5 +102,12 @@ int main(int argc, char **argv) {
     "Grouping ! std::unique_ptr<Expr> expression",
     "Literal  ! Object value",
     "Unary    ! Token _operator, std::unique_ptr<Expr> right"
-  });
+  }, {}, "Object");
+
+  defineAst(outputDir, "Stmt", {
+    "Expression ! std::unique_ptr<Expr::Expr> expression",
+    "Print      ! std::unique_ptr<Expr::Expr> expression",
+    "Var        ! Token name, std::unique_ptr<Expr::Expr> initializer",
+    "Variable   ! Token name"
+  }, {"Expr.hpp"}, "void");
 }

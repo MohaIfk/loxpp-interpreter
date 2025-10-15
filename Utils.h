@@ -1,6 +1,5 @@
 #pragma once
 #include "Token.h"
-#include "TokenType.hpp"
 #include <iostream>
 
 namespace Utils {
