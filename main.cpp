@@ -7,6 +7,7 @@
 #include "TokenType.hpp"
 #include "Token.h"
 #include "Scanner.h"
+#include "Parser.h"
 
 #ifdef NUMBER_USE_INT64_VARIANT
 constexpr const char* NUMBER_IMPL = "int64_t + double variant";
@@ -42,8 +43,15 @@ std::string read_file_contents(const std::string& file_name) {
 
 void run(const std::string& contents) {
   Scanner scanner(contents);
+  const std::vector<Token> tokens = scanner.scanTokens();
+  Parser::Parser parser(tokens);
+  ExprPtr expr = parser.parse();
+  if (expr == nullptr) {
+    std::cerr << "Parse error" << std::endl;
+    return;
+  }
 
-  for (const std::vector<Token> tokens = scanner.scanTokens(); Token t : tokens) {
+  for (Token t : tokens) {
     std::cout << t << "\n";
   }
 
@@ -81,7 +89,7 @@ int main(const int argc, const char* argv[]) {
       tokenizeFile(argv[2]);
     else
       tokenizePrompt();
-  } else {
+  }  else {
     std::cerr << "Usage: ./ltwi tokenize [input_file]" << std::endl;
     return 64;
   }

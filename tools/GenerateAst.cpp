@@ -23,70 +23,72 @@ std::vector<std::string> split(const std::string_view sv, const std::string_view
   return result;
 }
 
-void defineType(std::ofstream& outputFile_cpp, const std::string& baseName, const std::string& className, const std::string& fieldList) {
+void defineType(std::ofstream& outputFile, const std::string& baseName, const std::string& className, const std::string& fieldList) {
   auto fields = split(fieldList, ", ");
 
-  outputFile_cpp << "struct " << className << " : " << baseName << " {" << std::endl;
+  outputFile << "struct " << className << " : " << baseName << " {" << std::endl;
   for (const auto& field : fields) {
-    outputFile_cpp << "  " << field << ";" << std::endl;
+    outputFile << "  " << field << ";" << std::endl;
   }
-  outputFile_cpp << "\n";
-  outputFile_cpp << "  explicit " << className << "(" << fieldList << ") :";
+  outputFile << "\n";
+  outputFile << "  explicit " << className << "(" << fieldList << ") :";
   int i = 0;
   for (const auto& field : fields) {
+    bool is_uptr = split(field, " ")[0].starts_with("std::unique_ptr");
     std::string fieldName = split(field, " ")[1];
-    outputFile_cpp << " " << fieldName << "(" << fieldName << ")" << (++i != fields.size() ? ", " : " ");
+    outputFile << " " << fieldName << "(" << (is_uptr? "std::move(" : "") << fieldName << (is_uptr? ")" : "") << ")" << (++i != fields.size() ? ", " : " ");
   }
-  outputFile_cpp << " {}" << "\n\n";
-  outputFile_cpp << "  template<typename R>\n";
-  outputFile_cpp << "  R accept(" << baseName << "Visitor<R>& visitor) const {\n";
-  outputFile_cpp << "    return visitor.visit" << className << "(*this);\n";
-  outputFile_cpp << "  }\n";
-  outputFile_cpp << "};\n" << std::endl;
+  outputFile << " {}" << "\n\n";
+  outputFile << "  template<typename R>\n";
+  outputFile << "  R accept(" << baseName << "Visitor<R>& visitor) const {\n";
+  outputFile << "    return visitor.visit" << className << "(*this);\n";
+  outputFile << "  }\n";
+  outputFile << "};\n" << std::endl;
 }
 
 void defineAst(const std::string& outputDir, const std::string& baseName, std::vector<std::string> types) {
-  std::filesystem::path outputDirPath_cpp = outputDir;
-  auto outputDirPath_h = outputDirPath_cpp;
-  outputDirPath_cpp /= baseName + ".cpp";
-  outputDirPath_h /= baseName + ".h";
+  std::filesystem::path outputDirPath = outputDir;
+  outputDirPath /= baseName + ".hpp";
 
   auto baseName_lower = baseName;
   std::ranges::transform(baseName_lower, baseName_lower.begin(), ::tolower);
 
-  std::ofstream outputFile_cpp(outputDirPath_cpp, std::ios::out);
-  outputFile_cpp << "#include <vector>\n" << "#include \"Token.h\"\n" << std::endl;
-  outputFile_cpp << "\n";
-  outputFile_cpp << "// Forward declarations\n";
+  std::ofstream outputFile(outputDirPath, std::ios::out);
+  outputFile << "#include <vector>\n" << "#include \"Token.h\"\n" << std::endl;
+  outputFile << "\n";
+  outputFile << "namespace " << baseName << " {\n";
+  outputFile << "\n";
+  outputFile << "// Forward declarations\n";
   for (auto type : types) {
     auto typeName = trim(split(type, "!")[0]);
-    outputFile_cpp << "struct " << typeName << ";" << std::endl;
+    outputFile << "struct " << typeName << ";" << std::endl;
   }
-  outputFile_cpp << "\n";
-  outputFile_cpp << "template<typename R>\n";
-  outputFile_cpp << "struct " << baseName << "Visitor {\n";
+  outputFile << "\n";
+  outputFile << "template<typename R>\n";
+  outputFile << "struct " << baseName << "Visitor {\n";
   for (auto type : types) {
     auto typeName = trim(split(type, "!")[0]);
-    outputFile_cpp << "  virtual R visit" << typeName << "(const " << typeName << "& " << baseName_lower << ") = 0;\n";
+    outputFile << "  virtual R visit" << typeName << "(const " << typeName << "& " << baseName_lower << ") = 0;\n";
   }
-  outputFile_cpp << "  virtual ~" << baseName << "Visitor() = default;\n";
-  outputFile_cpp << "};\n";
-  outputFile_cpp << "\n";
-  outputFile_cpp << "struct " << baseName << " {\n";
-  outputFile_cpp << "  virtual ~" << baseName << "() = default;\n\n";
-  outputFile_cpp << "  template<typename R>\n";
-  outputFile_cpp << "  R accept(" << baseName << "Visitor<R>& visitor) const {\n";
-  outputFile_cpp << "    throw std::runtime_error(\"accept() Not implemented\");\n  }\n";
-  outputFile_cpp << "};\n\n";
+  outputFile << "  virtual ~" << baseName << "Visitor() = default;\n";
+  outputFile << "};\n";
+  outputFile << "\n";
+  outputFile << "struct " << baseName << " {\n";
+  outputFile << "  virtual ~" << baseName << "() = default;\n\n";
+  outputFile << "  template<typename R>\n";
+  outputFile << "  R accept(" << baseName << "Visitor<R>& visitor) const {\n";
+  outputFile << "    throw std::runtime_error(\"accept() Not implemented\");\n  }\n";
+  outputFile << "};\n\n";
 
   for (auto type : types) {
     auto p = split(type, "!");
     std::string typeName = trim(p[0]);
     std::string fields = trim(p[1]);
-    defineType(outputFile_cpp, baseName, typeName, fields);
+    defineType(outputFile, baseName, typeName, fields);
   }
-  outputFile_cpp.flush();
-  outputFile_cpp.close();
+  outputFile << "};\n";
+  outputFile.flush();
+  outputFile.close();
 }
 
 int main(int argc, char **argv) {

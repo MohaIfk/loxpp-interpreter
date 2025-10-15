@@ -12,12 +12,12 @@ using Object = std::variant<std::monostate, double, std::string, bool>;
 #endif // NUMBER_USE_INT64_VARIANT
 
 class Token {
+public:
   TokenType type;
   std::string lexeme;
   Object literal;
   unsigned int line;
 
-public:
   Token(TokenType type, const std::string &lexeme, const Object &literal, unsigned int line);
   ~Token();
 
