@@ -166,6 +166,8 @@ namespace Parser {
       return std::make_unique<Expr::Literal>(previous().literal);
     }
 
+    if (match(TokenType::IDENTIFIER)) return std::make_unique<Expr::Variable>(previous());
+
     if (match(TokenType::LEFT_PAREN)) {
       ExprPtr expr = expression();
       consume(TokenType::RIGHT_PAREN, "Expect ')' after expression.");
@@ -186,22 +188,41 @@ namespace Parser {
     return std::make_unique<Stmt::Expression>(std::move(expr));
   }
 
+  StmtPtr Parser::varDeclaration() {
+    Token name = consume(TokenType::IDENTIFIER, "Expect variable name.");
+
+    ExprPtr init = nullptr;
+    if (match(TokenType::EQUAL)) {
+      init = expression();
+    }
+    consume(TokenType::SEMICOLON, "Expect ';' after variable declaration.");
+    return std::make_unique<Stmt::Var>(name, std::move(init));
+  }
+
+
   StmtPtr Parser::statement() {
     if (match(TokenType::PRINT)) return printStatement();
 
     return expressionStatement();
   }
 
-  std::vector<StmtPtr> Parser::parse() {
+  StmtPtr Parser::declaration() {
     try {
-      std::vector<StmtPtr> stmts;
-      while (!isAtEnd()) {
-        stmts.push_back(statement());
-      }
-      return stmts;
-    } catch (const ParseError& e) {
-      return {};
+      if (match(TokenType::VAR)) return varDeclaration();
+      return statement();
+    } catch (ParseError &e) {
+      synchronize();
+      return nullptr;
     }
+  }
+
+
+  std::vector<StmtPtr> Parser::parse() {
+    std::vector<StmtPtr> stmts;
+    while (!isAtEnd()) {
+      stmts.push_back(declaration());
+    }
+    return stmts;
   }
 
   void Parser::synchronize() {

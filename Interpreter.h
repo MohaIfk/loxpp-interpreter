@@ -17,7 +17,7 @@ namespace Interpreter {
     RuntimeError(const Token &token, const std::string &message) : std::runtime_error(message), token(token) {};
   };
 
-  class Interpreter : Expr::ExprVisitor, Stmt::StmtVisitor {
+  class Interpreter final : public Expr::ExprVisitor, public Stmt::StmtVisitor {
     Object evaluate(const Expr::Expr& expr);
     bool isTruthy(const Object& obj) const;
     bool isEqual(const Object& obj1, const Object& obj2) const;
@@ -32,9 +32,11 @@ namespace Interpreter {
     Object visitGrouping(const Expr::Grouping& expr) override;
     Object visitLiteral(const Expr::Literal& expr) override;
     Object visitUnary(const Expr::Unary& expr) override;
+    Object visitVariable(const Expr::Variable &expr) override;
 
     void visitExpression(const Stmt::Expression &stmt) override;
     void visitPrint(const Stmt::Print &stmt) override;
+    void visitVar(const Stmt::Var &stmt) override;
 
     void execute(const Stmt::Stmt& stmt);
     void interpret(const std::vector<StmtPtr> &expr);

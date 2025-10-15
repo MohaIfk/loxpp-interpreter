@@ -9,12 +9,14 @@ struct Binary;
 struct Grouping;
 struct Literal;
 struct Unary;
+struct Variable;
 
 struct ExprVisitor {
   virtual Object visitBinary(const Binary& expr) = 0;
   virtual Object visitGrouping(const Grouping& expr) = 0;
   virtual Object visitLiteral(const Literal& expr) = 0;
   virtual Object visitUnary(const Unary& expr) = 0;
+  virtual Object visitVariable(const Variable& expr) = 0;
   virtual ~ExprVisitor() = default;
 };
 
@@ -64,6 +66,16 @@ struct Unary : Expr {
 
   Object accept(ExprVisitor& visitor) const override {
     return visitor.visitUnary(*this);
+  }
+};
+
+struct Variable : Expr {
+  Token name;
+
+  explicit Variable(Token name) : name(name)  {}
+
+  Object accept(ExprVisitor& visitor) const override {
+    return visitor.visitVariable(*this);
   }
 };
 

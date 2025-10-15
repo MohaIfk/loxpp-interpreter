@@ -10,13 +10,11 @@ namespace Stmt {
 struct Expression;
 struct Print;
 struct Var;
-struct Variable;
 
 struct StmtVisitor {
   virtual void visitExpression(const Expression& stmt) = 0;
   virtual void visitPrint(const Print& stmt) = 0;
   virtual void visitVar(const Var& stmt) = 0;
-  virtual void visitVariable(const Variable& stmt) = 0;
   virtual ~StmtVisitor() = default;
 };
 
@@ -54,16 +52,6 @@ struct Var : Stmt {
 
   void accept(StmtVisitor& visitor) const override {
     return visitor.visitVar(*this);
-  }
-};
-
-struct Variable : Stmt {
-  Token name;
-
-  explicit Variable(Token name) : name(name)  {}
-
-  void accept(StmtVisitor& visitor) const override {
-    return visitor.visitVariable(*this);
   }
 };
 

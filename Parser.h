@@ -49,7 +49,9 @@ namespace Parser {
 
     StmtPtr printStatement();
     StmtPtr expressionStatement();
+    StmtPtr varDeclaration();
     StmtPtr statement();
+    StmtPtr declaration();
 
     std::vector<StmtPtr> parse();
 

@@ -101,13 +101,13 @@ int main(int argc, char **argv) {
     "Binary   ! std::unique_ptr<Expr> left, Token _operator, std::unique_ptr<Expr> right",
     "Grouping ! std::unique_ptr<Expr> expression",
     "Literal  ! Object value",
-    "Unary    ! Token _operator, std::unique_ptr<Expr> right"
+    "Unary    ! Token _operator, std::unique_ptr<Expr> right",
+    "Variable ! Token name"
   }, {}, "Object");
 
   defineAst(outputDir, "Stmt", {
     "Expression ! std::unique_ptr<Expr::Expr> expression",
     "Print      ! std::unique_ptr<Expr::Expr> expression",
-    "Var        ! Token name, std::unique_ptr<Expr::Expr> initializer",
-    "Variable   ! Token name"
+    "Var        ! Token name, std::unique_ptr<Expr::Expr> initializer"
   }, {"Expr.hpp"}, "void");
 }

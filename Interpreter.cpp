@@ -131,6 +131,11 @@ namespace Interpreter {
     return std::monostate{};
   }
 
+  Object Interpreter::visitVariable(const Expr::Variable &expr) {
+    return std::monostate{};
+  }
+
+
   void Interpreter::visitExpression(const Stmt::Expression &stmt) {
     evaluate(*stmt.expression);
   }
@@ -139,6 +144,11 @@ namespace Interpreter {
     Object value = evaluate(*stmt.expression);
     std::cout << value << std::endl;
   }
+
+  void Interpreter::visitVar(const Stmt::Var &stmt) {
+
+  }
+
 
   void Interpreter::execute(const Stmt::Stmt &stmt) {
     stmt.accept(*this);
