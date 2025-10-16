@@ -114,6 +114,7 @@ int main(int argc, char **argv) {
     "Function   ! Token name, std::vector<Token> params, std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> body",
     "If         ! std::unique_ptr<Expr::Expr> condition, std::unique_ptr<Stmt> thenBranch, std::unique_ptr<Stmt> elseBranch",
     "Print      ! std::unique_ptr<Expr::Expr> expression",
+    "Return     ! Token keyword, std::unique_ptr<Expr::Expr> value",
     "Var        ! Token name, std::unique_ptr<Expr::Expr> initializer",
     "While      ! std::unique_ptr<Expr::Expr> condition, std::unique_ptr<Stmt> body"
   }, {}, "void");

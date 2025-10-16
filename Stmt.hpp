@@ -11,6 +11,7 @@ struct Expression;
 struct Function;
 struct If;
 struct Print;
+struct Return;
 struct Var;
 struct While;
 
@@ -20,6 +21,7 @@ struct StmtVisitor {
   virtual void visitFunction(const Function& stmt) = 0;
   virtual void visitIf(const If& stmt) = 0;
   virtual void visitPrint(const Print& stmt) = 0;
+  virtual void visitReturn(const Return& stmt) = 0;
   virtual void visitVar(const Var& stmt) = 0;
   virtual void visitWhile(const While& stmt) = 0;
   virtual ~StmtVisitor() = default;
@@ -82,6 +84,17 @@ struct Print : Stmt {
 
   void accept(StmtVisitor& visitor) const override {
     return visitor.visitPrint(*this);
+  }
+};
+
+struct Return : Stmt {
+  Token keyword;
+  std::unique_ptr<Expr::Expr> value;
+
+  explicit Return(Token keyword, std::unique_ptr<Expr::Expr> value) : keyword(keyword),  value(std::move(value))  {}
+
+  void accept(StmtVisitor& visitor) const override {
+    return visitor.visitReturn(*this);
   }
 };
 

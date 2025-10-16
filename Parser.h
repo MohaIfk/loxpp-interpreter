@@ -42,6 +42,7 @@ class Parser {
 
   StmtPtr ifStatement();
   StmtPtr printStatement();
+  StmtPtr returnStatement();
   StmtPtr whileStatement();
   StmtPtr forStatement();
   StmtPtr expressionStatement();

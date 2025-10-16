@@ -20,8 +20,8 @@ class Interpreter final : public Expr::ExprVisitor, public Stmt::StmtVisitor {
 
 public:
   EnvironmentPool environmentPool;
-  Environment* globals;
-  EnvironmentPool::EnvironmentHandler environment;
+  std::shared_ptr<EnvironmentHandler> globals;
+  std::shared_ptr<EnvironmentHandler> environment;
   bool has_error = false;
   Interpreter();
   ~Interpreter() override;
@@ -38,12 +38,13 @@ public:
   void visitExpression(const Stmt::Expression &stmt) override;
   void visitFunction(const Stmt::Function &stmt) override;
   void visitPrint(const Stmt::Print &stmt) override;
+  void visitReturn(const Stmt::Return &stmt) override;
   void visitVar(const Stmt::Var &stmt) override;
   void visitWhile(const Stmt::While &stmt) override;
   void visitBlock(const Stmt::Block &stmt) override;
   void visitIf(const Stmt::If &stmt) override;
 
   void execute(const Stmt::Stmt& stmt);
-  void executeBlock(const std::vector<StmtPtr> &stmts, EnvironmentPool::EnvironmentHandler &block_environment);
+  void executeBlock(const std::vector<StmtPtr> &stmts, std::shared_ptr<EnvironmentHandler> block_environment);
   void interpret(const std::vector<StmtPtr> &expr);
 };

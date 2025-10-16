@@ -29,6 +29,7 @@ class Parser;
 class ParseError;
 class Environment;
 class EnvironmentPool;
+class EnvironmentHandler;
 class Interpreter;
 
 class LoxCallable {
@@ -39,7 +40,7 @@ public:
   virtual Object call(Interpreter &interpreter, std::vector<Object>& arguments) = 0;
 };
 
-class NativeFunction : public LoxCallable {
+class NativeFunction final : public LoxCallable {
   std::function<Object (Interpreter&, std::vector<Object>&)> func;
   int arity_;
 public:
@@ -51,10 +52,11 @@ public:
   }
 };
 
-class LoxFunction : public LoxCallable {
+class LoxFunction final : public LoxCallable {
   const Stmt::Function *declaration;
+  std::shared_ptr<EnvironmentHandler> closure;
   public:
-  explicit  LoxFunction(const Stmt::Function* declaration);
+  explicit LoxFunction(const Stmt::Function* declaration, const std::shared_ptr<EnvironmentHandler> &closure);
 
   int arity() override;
   Object call(Interpreter &interpreter, std::vector<Object> &arguments) override;

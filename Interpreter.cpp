@@ -1,6 +1,6 @@
 #include "Interpreter.h"
 
-LoxFunction::LoxFunction(const Stmt::Function* declaration) : declaration(declaration) {}
+LoxFunction::LoxFunction(const Stmt::Function* declaration, const std::shared_ptr<EnvironmentHandler> &closure) : declaration(declaration), closure(closure) {}
 
 int LoxFunction::arity() {
   return declaration->params.size();
@@ -8,12 +8,16 @@ int LoxFunction::arity() {
 
 Object LoxFunction::call(Interpreter &interpreter, std::vector<Object> &arguments) {
   auto environment = interpreter.environmentPool.acquire();
-  environment.get()->setEnclosing(interpreter.globals);
+  environment->get()->setEnclosing(closure->get());
   for (int i = 0; i < declaration->params.size(); i++) {
-    environment->define(declaration->params[i].lexeme, arguments[i]);
+    environment->get()->define(declaration->params[i].lexeme, arguments[i]);
   }
 
-  interpreter.executeBlock(*declaration->body, environment);
+  try {
+    interpreter.executeBlock(*declaration->body, environment);
+  } catch (Return &err) {
+    return std::move(err.obj);
+  }
   return Object(std::monostate{});
 }
 
@@ -21,10 +25,10 @@ std::string LoxFunction::asString() const {
   return "<fn " + declaration->name.lexeme + ">";
 }
 
-Interpreter::Interpreter() : environmentPool() {
+Interpreter::Interpreter() : environmentPool(20) {
   environment = environmentPool.acquire();
-  globals = environment.get();
-  globals->define(
+  globals = environment;
+  globals->get()->define(
     "clock",
     std::make_shared<NativeFunction>(
       0,
@@ -92,7 +96,7 @@ void Interpreter::checkNumberOperand(const Token &token, const Object &left, con
 
 Object Interpreter::visitAssign(const Expr::Assign &expr) {
   Object value = evaluate(*expr.value);
-  environment->assign(expr.name, value);
+  environment->get()->assign(expr.name, value);
   return value;
 }
 
@@ -199,7 +203,7 @@ Object Interpreter::visitUnary(const Expr::Unary &expr) {
 }
 
 Object Interpreter::visitVariable(const Expr::Variable &expr) {
-  return environment->get(expr.name);
+  return environment->get()->get(expr.name);
 }
 
 void Interpreter::visitExpression(const Stmt::Expression &stmt) {
@@ -207,13 +211,20 @@ void Interpreter::visitExpression(const Stmt::Expression &stmt) {
 }
 
 void Interpreter::visitFunction(const Stmt::Function &stmt) {
-  const Object func = Object(std::make_shared<LoxFunction>(&stmt));
-  environment->define(stmt.name.lexeme, func);
+  const Object func = Object(std::make_shared<LoxFunction>(&stmt, environment));
+  environment->get()->define(stmt.name.lexeme, func);
 }
 
 void Interpreter::visitPrint(const Stmt::Print &stmt) {
   Object value = evaluate(*stmt.expression);
   std::cout << value << std::endl;
+}
+
+void Interpreter::visitReturn(const Stmt::Return &stmt) {
+  Object value = std::monostate{};
+  if (stmt.value != nullptr) value = evaluate(*stmt.value);
+
+  throw Return(value);
 }
 
 void Interpreter::visitVar(const Stmt::Var &stmt) {
@@ -222,7 +233,7 @@ void Interpreter::visitVar(const Stmt::Var &stmt) {
     value = evaluate(*stmt.initializer);
   }
 
-  environment->define(stmt.name.lexeme, value);
+  environment->get()->define(stmt.name.lexeme, value);
 }
 
 void Interpreter::visitWhile(const Stmt::While &stmt) {
@@ -233,7 +244,7 @@ void Interpreter::visitWhile(const Stmt::While &stmt) {
 
 void Interpreter::visitBlock(const Stmt::Block &stmt) {
   auto block_environment = environmentPool.acquire();
-  block_environment->setEnclosing(environment.get());
+  block_environment->get()->setEnclosing(environment->get());
   executeBlock(*stmt.statements, block_environment);
 }
 
@@ -249,13 +260,16 @@ void Interpreter::execute(const Stmt::Stmt &stmt) {
   stmt.accept(*this);
 }
 
-void Interpreter::executeBlock(const std::vector<StmtPtr> &stmts, EnvironmentPool::EnvironmentHandler &block_environment) {
+void Interpreter::executeBlock(const std::vector<StmtPtr> &stmts, std::shared_ptr<EnvironmentHandler> block_environment) {
   auto previous = std::move(environment);
   try {
     environment = std::move(block_environment);
     for (const auto &stmt : stmts) {
       execute(*stmt);
     }
+  } catch (Return&) {
+    environment = std::move(previous);
+    throw;
   } catch (RuntimeError& e) {
     Utils::report_error(e.token.line, "", e.what());
     environment = std::move(previous);

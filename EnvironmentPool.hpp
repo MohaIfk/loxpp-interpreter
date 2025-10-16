@@ -5,6 +5,24 @@
 
 #include "Environment.h"
 
+class EnvironmentHandler {
+  Environment* obj = nullptr;
+  EnvironmentPool* owner = nullptr;
+public:
+  EnvironmentHandler() = default;
+  EnvironmentHandler(Environment* obj, EnvironmentPool* pool);
+  ~EnvironmentHandler();
+
+  Environment* operator->() const;
+  Environment& operator*() const;
+  [[nodiscard]] Environment* get() const;
+
+  EnvironmentHandler(EnvironmentHandler&& h) noexcept;
+  EnvironmentHandler& operator=(EnvironmentHandler&& h) noexcept;
+  EnvironmentHandler(const EnvironmentHandler&) = delete;
+  EnvironmentHandler& operator=(const EnvironmentHandler&) = delete;
+};
+
 class EnvironmentPool {
   std::vector<std::unique_ptr<Environment>> pool; // all objects
   std::vector<Environment*> free_list; // available objects
@@ -31,47 +49,40 @@ public:
     std::cout << "Pool: " << pool.size() << std::endl;
   }
 
-  class EnvironmentHandler {
-    Environment* obj = nullptr;
-    EnvironmentPool* owner = nullptr;
-  public:
-    EnvironmentHandler() = default;
-    EnvironmentHandler(Environment* obj, EnvironmentPool* pool) : obj(obj), owner(pool) {}
-    ~EnvironmentHandler() { if (obj && owner) owner->release(obj); }
-
-    Environment* operator->() const { return obj; }
-    Environment& operator*() const { return *obj; }
-    [[nodiscard]] Environment* get() const { return obj; }
-
-    EnvironmentHandler(EnvironmentHandler&& h) noexcept : obj(h.obj), owner(h.owner) {
-      h.obj = nullptr;
-      h.owner = nullptr;
-    };
-    EnvironmentHandler& operator=(EnvironmentHandler&& h) noexcept {
-      if (obj && owner) owner->release(obj);
-      obj = h.obj; owner = h.owner;
-      h.obj = nullptr; h.owner = nullptr;
-      return *this;
-    }
-    EnvironmentHandler(const EnvironmentHandler&) = delete;
-    EnvironmentHandler& operator=(const EnvironmentHandler&) = delete;
-  };
-
-  EnvironmentHandler acquire() {
+  std::shared_ptr<EnvironmentHandler> acquire() {
     if (free_list.empty()) {
       pool.emplace_back(std::make_unique<Environment>());
       how_many++;
       auto obj = pool.back().get();
       obj->clear();
-      return {obj, this};
+      return std::make_shared<EnvironmentHandler>(obj, this);
     }
     Environment* obj = free_list.back();
     free_list.pop_back();
     obj->clear();
-    return {obj, this};
+    return std::make_shared<EnvironmentHandler>(obj, this);
   }
 
   void release(Environment* obj) {
     free_list.push_back(obj);
   }
 };
+
+inline EnvironmentHandler::EnvironmentHandler(Environment* obj, EnvironmentPool* pool) : obj(obj), owner(pool) {}
+inline EnvironmentHandler::~EnvironmentHandler() { if (obj && owner) owner->release(obj); }
+
+inline Environment* EnvironmentHandler::operator->() const { return obj; }
+inline Environment& EnvironmentHandler::operator*() const { return *obj; }
+[[nodiscard]] inline Environment* EnvironmentHandler::get() const { return obj; }
+
+inline EnvironmentHandler::EnvironmentHandler(EnvironmentHandler&& h) noexcept : obj(h.obj), owner(h.owner) {
+  h.obj = nullptr;
+  h.owner = nullptr;
+};
+
+inline EnvironmentHandler& EnvironmentHandler::operator=(EnvironmentHandler&& h) noexcept {
+  if (obj && owner) owner->release(obj);
+  obj = h.obj; owner = h.owner;
+  h.obj = nullptr; h.owner = nullptr;
+  return *this;
+}

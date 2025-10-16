@@ -230,6 +230,17 @@ StmtPtr Parser::printStatement() {
   return std::make_unique<Stmt::Print>(std::move(expr));
 }
 
+StmtPtr Parser::returnStatement() {
+  Token keyword = previous();
+  ExprPtr value = nullptr;
+  if (!check(TokenType::SEMICOLON)) {
+    value = expression();
+  }
+
+  consume(TokenType::SEMICOLON, "Expect ';' after return value.");
+  return std::make_unique<Stmt::Return>(keyword, std::move(value));
+}
+
 StmtPtr Parser::whileStatement() {
   consume(TokenType::LEFT_PAREN, "Expect '(' after 'while' statement.");
   ExprPtr condition = expression();
@@ -327,6 +338,7 @@ StmtPtr Parser::statement() {
   if (match(TokenType::FOR)) return forStatement();
   if (match(TokenType::IF)) return ifStatement();
   if (match(TokenType::PRINT)) return printStatement();
+  if (match(TokenType::RETURN)) return returnStatement();
   if (match(TokenType::WHILE)) return whileStatement();
   if (match(TokenType::LEFT_BRACE)) return std::make_unique<Stmt::Block>(block());
 
