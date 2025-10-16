@@ -1,5 +1,5 @@
 #include "Token.h"
-#include <iostream>
+
 Token::Token(const TokenType type, const std::string &lexeme, const Object& literal, const unsigned int line, const unsigned int column): type(type), lexeme(lexeme), literal(literal), line(line), column(column) {}
 
 Token::~Token() {}
@@ -12,9 +12,10 @@ std::string Token::toString() const {
         return "nil";
       } else if constexpr (std::is_same_v<U, Number>) {
         return arg.asString();
-      }
-      else if constexpr (std::is_same_v<U, std::string>) {
+      } else if constexpr (std::is_same_v<U, std::string>) {
         return arg;
+      } else if constexpr (std::is_same_v<U, std::shared_ptr<LoxCallable>>) {
+        return "<Function>";
       } else { // std::is_same_v<T, bool>
         return arg ? "true" : "false";
       }
@@ -39,6 +40,8 @@ std::ostream &operator<<(std::ostream &os, const Object &obj) {
       }
       else if constexpr (std::is_same_v<U, std::string>) {
         return arg;
+      } else if constexpr (std::is_same_v<U, std::shared_ptr<LoxCallable>>) {
+        return "<Function>";
       } else { // std::is_same_v<T, bool>
         return arg ? "true" : "false";
       }

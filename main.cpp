@@ -1,9 +1,4 @@
-#include <iostream>
-#include <fstream>
-#include <sstream>
-#include <string>
-#include <vector>
-
+#include "types.hpp"
 #include "TokenType.hpp"
 #include "Token.h"
 #include "Scanner.h"
@@ -44,9 +39,9 @@ std::string read_file_contents(const std::string& file_name) {
 
 void run(const std::string& contents) {
   Scanner scanner(contents);
-  static Interpreter::Interpreter interpreter{};
+  static Interpreter interpreter{};
   const std::vector<Token> tokens = scanner.scanTokens();
-  Parser::Parser parser(tokens);
+  Parser parser(tokens);
   const std::vector<StmtPtr> stmts = parser.parse();
   if (parser.hadError) {
     std::cerr << "Parse error" << std::endl;
@@ -65,7 +60,11 @@ void run(const std::string& contents) {
 
 void tokenizeFile(const std::string& file_name) {
   const std::string file_contents = read_file_contents(file_name);
+  auto start = std::chrono::high_resolution_clock::now();
   run(file_contents);
+  const auto end = std::chrono::high_resolution_clock::now();
+  const auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+  std::cout << "Run in: " << duration.count() << " ms\n" << std::endl;
 }
 
 void tokenizePrompt() {

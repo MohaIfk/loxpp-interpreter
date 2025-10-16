@@ -1,4 +1,5 @@
 #pragma once
+#include "types.hpp"
 #include "TokenType.hpp"
 #include "Token.h"
 #include "Expr.hpp"
@@ -6,53 +7,52 @@
 #include <vector>
 #include "Errors.h"
 
-using ExprPtr = std::unique_ptr<Expr::Expr>;
-using StmtPtr = std::unique_ptr<Stmt::Stmt>;
+class Parser {
+  std::vector<Token> tokens;
+  size_t current = 0;
 
-namespace Parser {
-  class Parser {
-    std::vector<Token> tokens;
-    size_t current = 0;
+  Token peek() const;
+  Token previous() const;
+  bool isAtEnd() const;
+  Token advance();
+  bool check(TokenType type) const;
+  template<typename... Types> requires (std::is_same_v<Types, TokenType> && ...)
+  bool match(Types... types);
 
-    Token peek() const;
-    Token previous() const;
-    bool isAtEnd() const;
-    Token advance();
-    bool check(TokenType type) const;
-    template<typename... Types> requires (std::is_same_v<Types, TokenType> && ...)
-    bool match(Types... types);
+  Token consume(TokenType type, const std::string &message);
+  public:
+  bool hadError = false;
 
-    Token consume(TokenType type, const std::string &message);
-    public:
-    bool hadError = false;
+  Parser(const std::vector<Token> &tokens);
 
-    Parser(const std::vector<Token> &tokens);
+  ExprPtr expression();
+  ExprPtr comma();
+  ExprPtr assignment();
+  ExprPtr logic_or();
+  ExprPtr logic_and();
+  ExprPtr equality();
+  ExprPtr comparison();
+  ExprPtr term();
+  ExprPtr factor();
+  ExprPtr unary();
+  ExprPtr call();
+  ExprPtr primary();
 
-    ExprPtr expression();
-    ExprPtr comma();
-    ExprPtr assignment();
-    ExprPtr logic_or();
-    ExprPtr logic_and();
-    ExprPtr equality();
-    ExprPtr comparison();
-    ExprPtr term();
-    ExprPtr factor();
-    ExprPtr unary();
-    ExprPtr primary();
+  std::unique_ptr<std::vector<std::unique_ptr<Stmt::Stmt>>> block();
 
-    StmtPtr block();
+  StmtPtr ifStatement();
+  StmtPtr printStatement();
+  StmtPtr whileStatement();
+  StmtPtr forStatement();
+  StmtPtr expressionStatement();
+  StmtPtr function(std::string kind);
+  StmtPtr varDeclaration();
+  StmtPtr statement();
+  StmtPtr declaration();
 
-    StmtPtr printStatement();
-    StmtPtr expressionStatement();
-    StmtPtr varDeclaration();
-    StmtPtr statement();
-    StmtPtr declaration();
+  std::vector<StmtPtr> parse();
 
-    std::vector<StmtPtr> parse();
-
-    void synchronize();
-  };
-
-  ParseError error(const Token &token, const std::string &message);
-
+  void synchronize();
 };
+
+ParseError error(const Token &token, const std::string &message);

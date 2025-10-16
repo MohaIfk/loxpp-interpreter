@@ -1,11 +1,10 @@
 #pragma once
+#include "types.hpp"
 #include <string>
-#include <ostream>
 #include <variant>
 #include "TokenType.hpp"
 
 #include "Number.hpp"
-using Object = std::variant<std::monostate, Number, std::string, bool>;
 
 class Token {
 public:

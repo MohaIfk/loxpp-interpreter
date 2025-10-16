@@ -1,9 +1,6 @@
 #pragma once
+#include "types.hpp"
 #include "Token.h"
-
-#include "Expr.hpp"
-
-#include <vector>
 
 
 namespace Stmt {
@@ -11,16 +8,20 @@ namespace Stmt {
 // Forward declarations
 struct Block;
 struct Expression;
+struct Function;
 struct If;
 struct Print;
 struct Var;
+struct While;
 
 struct StmtVisitor {
   virtual void visitBlock(const Block& stmt) = 0;
   virtual void visitExpression(const Expression& stmt) = 0;
+  virtual void visitFunction(const Function& stmt) = 0;
   virtual void visitIf(const If& stmt) = 0;
   virtual void visitPrint(const Print& stmt) = 0;
   virtual void visitVar(const Var& stmt) = 0;
+  virtual void visitWhile(const While& stmt) = 0;
   virtual ~StmtVisitor() = default;
 };
 
@@ -47,6 +48,18 @@ struct Expression : Stmt {
 
   void accept(StmtVisitor& visitor) const override {
     return visitor.visitExpression(*this);
+  }
+};
+
+struct Function : Stmt {
+  Token name;
+  std::vector<Token> params;
+  std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> body;
+
+  explicit Function(Token name, std::vector<Token> params, std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> body) : name(name),  params(params),  body(std::move(body))  {}
+
+  void accept(StmtVisitor& visitor) const override {
+    return visitor.visitFunction(*this);
   }
 };
 
@@ -80,6 +93,17 @@ struct Var : Stmt {
 
   void accept(StmtVisitor& visitor) const override {
     return visitor.visitVar(*this);
+  }
+};
+
+struct While : Stmt {
+  std::unique_ptr<Expr::Expr> condition;
+  std::unique_ptr<Stmt> body;
+
+  explicit While(std::unique_ptr<Expr::Expr> condition, std::unique_ptr<Stmt> body) : condition(std::move(condition)),  body(std::move(body))  {}
+
+  void accept(StmtVisitor& visitor) const override {
+    return visitor.visitWhile(*this);
   }
 };
 
