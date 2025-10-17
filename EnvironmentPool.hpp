@@ -2,8 +2,10 @@
 #include "types.hpp"
 #include <memory>
 #include <vector>
-
 #include "Environment.h"
+
+
+class EnvironmentPool;
 
 class EnvironmentHandler {
   Environment* obj = nullptr;
@@ -59,11 +61,19 @@ public:
     }
     Environment* obj = free_list.back();
     free_list.pop_back();
-    obj->clear();
     return std::make_shared<EnvironmentHandler>(obj, this);
   }
 
+  size_t memoryUsage() const {
+    size_t total = 0;
+    for (size_t i = 0; i < pool.size(); i++) {
+      total += pool[i]->memoryUsage();
+    }
+    return total;
+  }
+
   void release(Environment* obj) {
+    obj->clear();
     free_list.push_back(obj);
   }
 };
@@ -85,4 +95,4 @@ inline EnvironmentHandler& EnvironmentHandler::operator=(EnvironmentHandler&& h)
   obj = h.obj; owner = h.owner;
   h.obj = nullptr; h.owner = nullptr;
   return *this;
-}
+};

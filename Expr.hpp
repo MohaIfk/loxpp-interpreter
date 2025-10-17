@@ -9,28 +9,34 @@ namespace Expr {
 struct Assign;
 struct Binary;
 struct Call;
+struct Get;
 struct Grouping;
 struct Literal;
 struct Logical;
+struct Set;
+struct This;
 struct Unary;
 struct Variable;
 
 struct ExprVisitor {
-  virtual Object visitAssign(const Assign& expr) = 0;
-  virtual Object visitBinary(const Binary& expr) = 0;
-  virtual Object visitCall(const Call& expr) = 0;
-  virtual Object visitGrouping(const Grouping& expr) = 0;
-  virtual Object visitLiteral(const Literal& expr) = 0;
-  virtual Object visitLogical(const Logical& expr) = 0;
-  virtual Object visitUnary(const Unary& expr) = 0;
-  virtual Object visitVariable(const Variable& expr) = 0;
+  virtual ObjPtr visitAssign(const Assign& expr) = 0;
+  virtual ObjPtr visitBinary(const Binary& expr) = 0;
+  virtual ObjPtr visitCall(const Call& expr) = 0;
+  virtual ObjPtr visitGet(const Get& expr) = 0;
+  virtual ObjPtr visitGrouping(const Grouping& expr) = 0;
+  virtual ObjPtr visitLiteral(const Literal& expr) = 0;
+  virtual ObjPtr visitLogical(const Logical& expr) = 0;
+  virtual ObjPtr visitSet(const Set& expr) = 0;
+  virtual ObjPtr visitThis(const This& expr) = 0;
+  virtual ObjPtr visitUnary(const Unary& expr) = 0;
+  virtual ObjPtr visitVariable(const Variable& expr) = 0;
   virtual ~ExprVisitor() = default;
 };
 
 struct Expr {
   virtual ~Expr() = default;
 
-  virtual Object accept(ExprVisitor& visitor) const = 0;
+  virtual ObjPtr accept(ExprVisitor& visitor) const = 0;
 };
 
 struct Assign : Expr {
@@ -39,7 +45,7 @@ struct Assign : Expr {
 
   explicit Assign(Token name, std::unique_ptr<Expr> value) : name(name),  value(std::move(value))  {}
 
-  Object accept(ExprVisitor& visitor) const override {
+  ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitAssign(*this);
   }
 };
@@ -51,7 +57,7 @@ struct Binary : Expr {
 
   explicit Binary(std::unique_ptr<Expr> left, Token _operator, std::unique_ptr<Expr> right) : left(std::move(left)),  _operator(_operator),  right(std::move(right))  {}
 
-  Object accept(ExprVisitor& visitor) const override {
+  ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitBinary(*this);
   }
 };
@@ -63,8 +69,19 @@ struct Call : Expr {
 
   explicit Call(std::unique_ptr<Expr> callee, Token paren, std::unique_ptr<std::vector<std::unique_ptr<Expr>>> arguments) : callee(std::move(callee)),  paren(paren),  arguments(std::move(arguments))  {}
 
-  Object accept(ExprVisitor& visitor) const override {
+  ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitCall(*this);
+  }
+};
+
+struct Get : Expr {
+  std::unique_ptr<Expr> object;
+  Token name;
+
+  explicit Get(std::unique_ptr<Expr> ObjPtr, Token name) : object(std::move(ObjPtr)),  name(name)  {}
+
+  ObjPtr accept(ExprVisitor& visitor) const override {
+    return visitor.visitGet(*this);
   }
 };
 
@@ -73,17 +90,17 @@ struct Grouping : Expr {
 
   explicit Grouping(std::unique_ptr<Expr> expression) : expression(std::move(expression))  {}
 
-  Object accept(ExprVisitor& visitor) const override {
+  ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitGrouping(*this);
   }
 };
 
 struct Literal : Expr {
-  Object value;
+  ObjPtr value;
 
-  explicit Literal(Object value) : value(value)  {}
+  explicit Literal(ObjPtr value) : value(value)  {}
 
-  Object accept(ExprVisitor& visitor) const override {
+  ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitLiteral(*this);
   }
 };
@@ -95,8 +112,30 @@ struct Logical : Expr {
 
   explicit Logical(std::unique_ptr<Expr> left, Token _operator, std::unique_ptr<Expr> right) : left(std::move(left)),  _operator(_operator),  right(std::move(right))  {}
 
-  Object accept(ExprVisitor& visitor) const override {
+  ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitLogical(*this);
+  }
+};
+
+struct Set : Expr {
+  std::unique_ptr<Expr> object;
+  Token name;
+  std::unique_ptr<Expr> value;
+
+  explicit Set(std::unique_ptr<Expr> ObjPtr, Token name, std::unique_ptr<Expr> value) : object(std::move(ObjPtr)),  name(name),  value(std::move(value))  {}
+
+  ObjPtr accept(ExprVisitor& visitor) const override {
+    return visitor.visitSet(*this);
+  }
+};
+
+struct This : Expr {
+  Token keyword;
+
+  explicit This(Token keyword) : keyword(keyword)  {}
+
+  ObjPtr accept(ExprVisitor& visitor) const override {
+    return visitor.visitThis(*this);
   }
 };
 
@@ -106,7 +145,7 @@ struct Unary : Expr {
 
   explicit Unary(Token _operator, std::unique_ptr<Expr> right) : _operator(_operator),  right(std::move(right))  {}
 
-  Object accept(ExprVisitor& visitor) const override {
+  ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitUnary(*this);
   }
 };
@@ -116,7 +155,7 @@ struct Variable : Expr {
 
   explicit Variable(Token name) : name(name)  {}
 
-  Object accept(ExprVisitor& visitor) const override {
+  ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitVariable(*this);
   }
 };

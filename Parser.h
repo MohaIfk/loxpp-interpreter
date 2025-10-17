@@ -5,7 +5,7 @@
 #include "Expr.hpp"
 #include "Stmt.hpp"
 #include <vector>
-#include "Errors.h"
+#include "Errors.hpp"
 
 class Parser {
   std::vector<Token> tokens;
@@ -46,12 +46,13 @@ class Parser {
   StmtPtr whileStatement();
   StmtPtr forStatement();
   StmtPtr expressionStatement();
-  StmtPtr function(std::string kind);
+  std::unique_ptr<Stmt::Function> function(std::string kind);
   StmtPtr varDeclaration();
+  StmtPtr classDeclaration();
   StmtPtr statement();
   StmtPtr declaration();
 
-  std::vector<StmtPtr> parse();
+  std::shared_ptr<std::vector<StmtPtr>> parse();
 
   void synchronize();
 };

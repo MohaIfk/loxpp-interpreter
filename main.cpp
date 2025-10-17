@@ -4,6 +4,7 @@
 #include "Scanner.h"
 #include "Parser.h"
 #include "Interpreter.h"
+#include "Resolver.h"
 
 #ifdef NUMBER_USE_INT64_VARIANT
 constexpr const char* NUMBER_IMPL = "int64_t + double variant";
@@ -40,14 +41,24 @@ std::string read_file_contents(const std::string& file_name) {
 void run(const std::string& contents) {
   Scanner scanner(contents);
   static Interpreter interpreter{};
+  static Resolver resolver{&interpreter};
   const std::vector<Token> tokens = scanner.scanTokens();
   Parser parser(tokens);
-  const std::vector<StmtPtr> stmts = parser.parse();
+  const auto stmts = parser.parse();
   if (parser.hadError) {
     std::cerr << "Parse error" << std::endl;
     return;
   }
+  resolver.resolve(stmts);
+  if (resolver.has_error) {
+    std::cerr << "Resolver error" << std::endl;
+    return;
+  }
+  auto start = std::chrono::high_resolution_clock::now();
   interpreter.interpret(stmts);
+  const auto end = std::chrono::high_resolution_clock::now();
+  const auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+  std::cout << "Run in: " << duration.count() << " ms\n" << std::endl;
   if (interpreter.has_error) {
     std::cerr << "Interpret error" << std::endl;
     return;
@@ -60,11 +71,7 @@ void run(const std::string& contents) {
 
 void tokenizeFile(const std::string& file_name) {
   const std::string file_contents = read_file_contents(file_name);
-  auto start = std::chrono::high_resolution_clock::now();
   run(file_contents);
-  const auto end = std::chrono::high_resolution_clock::now();
-  const auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-  std::cout << "Run in: " << duration.count() << " ms\n" << std::endl;
 }
 
 void tokenizePrompt() {

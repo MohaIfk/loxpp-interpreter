@@ -10,6 +10,7 @@ class Number {
   std::variant<int64_t, double> value;
 public:
   explicit Number(const int64_t number) : value(number) {}
+  explicit Number(const size_t number) : value(static_cast<int64_t>(number)) {}
   explicit Number(const int number) : value(static_cast<int64_t>(number)) {}
   explicit Number(const double number) : value(number) {}
 
@@ -203,10 +204,13 @@ public:
   }
 
   std::string asString() const {
+    std::ostringstream oss;
     if (isInteger()) {
-      return std::to_string(std::get<int64_t>(value));
+      oss << std::get<int64_t>(value);
+    } else {
+      oss << std::get<double>(value);
     }
-    return std::to_string(asDouble());
+    return oss.str();
   }
 };
 #else
@@ -214,6 +218,7 @@ class Number {
   double value;
 public:
   explicit Number(const int64_t number) : value(static_cast<double>(number)) {}
+  explicit Number(const size_t number) : value(static_cast<double>(number)) {}
   explicit Number(const int number) : value(static_cast<double>(number)) {}
   explicit Number(const double number) : value(number) {}
 
@@ -281,7 +286,9 @@ public:
   }
 
   std::string asString() const {
-    return std::to_string(value);
+    std::ostringstream oss;
+    oss << value;
+    return oss.str();
   }
 };
 #endif

@@ -12,7 +12,7 @@ public:
   std::vector<Token>& scanTokens();
 private:
   void addToken(TokenType tokenType);
-  void addToken(TokenType tokenType, Object literal);
+  void addToken(TokenType tokenType, ObjPtr literal);
 
   bool isAtEnd() const;
   void scanToken();

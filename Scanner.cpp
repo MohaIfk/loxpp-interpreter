@@ -27,10 +27,10 @@ Scanner::Scanner(const std::string &source): source(source) {
 Scanner::~Scanner() {}
 
 void Scanner::addToken(const TokenType tokenType) {
-  addToken(tokenType, std::monostate{});
+  addToken(tokenType, std::make_shared<Object>(std::monostate{}));
 }
 
-void Scanner::addToken(TokenType tokenType, Object literal) {
+void Scanner::addToken(TokenType tokenType, ObjPtr literal) {
   std::string text = source.substr(startPos, currentPos - startPos);
   tokens.push_back({tokenType, text, literal, line, startPos});
 }
@@ -45,7 +45,7 @@ std::vector<Token>& Scanner::scanTokens() {
     scanToken();
   }
 
-  tokens.push_back(Token{TokenType::END_OF_FILE, "", std::monostate{}, line, startPos});
+  tokens.push_back(Token{TokenType::END_OF_FILE, "", std::make_shared<Object>(std::monostate{}), line, startPos});
   return tokens;
 }
 
@@ -117,7 +117,7 @@ void Scanner::string() {
   advance();
 
   std::string value = source.substr(startPos + 1, currentPos - startPos - 2);
-  addToken(TokenType::STRING, value);
+  addToken(TokenType::STRING, std::make_shared<Object>(value));
 }
 
 void Scanner::number() {
@@ -137,12 +137,12 @@ void Scanner::number() {
     auto s = source.substr(startPos, currentPos - startPos);
     auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), value);
     if (ec == std::errc() && ptr == s.data() + s.size()) {
-      addToken(TokenType::NUMBER, Number(value));
+      addToken(TokenType::NUMBER, std::make_shared<Object>(Number(value)));
       return;
     }
   }
 
-  addToken(TokenType::NUMBER, Number(std::stod(source.substr(startPos, currentPos - startPos))));
+  addToken(TokenType::NUMBER, std::make_shared<Object>(Number(std::stod(source.substr(startPos, currentPos - startPos)))));
 }
 
 void Scanner::identifier() {

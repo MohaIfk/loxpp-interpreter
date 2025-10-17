@@ -10,11 +10,11 @@ class Token {
 public:
   TokenType type;
   std::string lexeme;
-  Object literal;
+  ObjPtr literal;
   unsigned int line;
   unsigned int column;
 
-  Token(TokenType type, const std::string &lexeme, const Object &literal, unsigned int line, unsigned int column);
+  Token(TokenType type, const std::string &lexeme, const ObjPtr &literal, unsigned int line, unsigned int column);
   ~Token();
 
   std::string toString() const;

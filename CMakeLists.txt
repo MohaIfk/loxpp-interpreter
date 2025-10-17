@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.31)
 project(ltwi)
 
 set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(USE_INT64_NUMBER "Use int64_t+double variant for Number" OFF)
 
@@ -15,7 +16,8 @@ add_executable(ltwi main.cpp
         Parser.cpp
         Interpreter.cpp
         Utils.cpp
-        Environment.cpp)
+        Environment.cpp
+        Resolver.cpp)
 
 add_executable(GenerateAst
         tools/GenerateAst.cpp)

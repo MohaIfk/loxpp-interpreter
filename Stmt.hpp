@@ -7,8 +7,9 @@ namespace Stmt {
 
 // Forward declarations
 struct Block;
-struct Expression;
 struct Function;
+struct Class;
+struct Expression;
 struct If;
 struct Print;
 struct Return;
@@ -17,8 +18,9 @@ struct While;
 
 struct StmtVisitor {
   virtual void visitBlock(const Block& stmt) = 0;
-  virtual void visitExpression(const Expression& stmt) = 0;
   virtual void visitFunction(const Function& stmt) = 0;
+  virtual void visitClass(const Class& stmt) = 0;
+  virtual void visitExpression(const Expression& stmt) = 0;
   virtual void visitIf(const If& stmt) = 0;
   virtual void visitPrint(const Print& stmt) = 0;
   virtual void visitReturn(const Return& stmt) = 0;
@@ -43,16 +45,6 @@ struct Block : Stmt {
   }
 };
 
-struct Expression : Stmt {
-  std::unique_ptr<Expr::Expr> expression;
-
-  explicit Expression(std::unique_ptr<Expr::Expr> expression) : expression(std::move(expression))  {}
-
-  void accept(StmtVisitor& visitor) const override {
-    return visitor.visitExpression(*this);
-  }
-};
-
 struct Function : Stmt {
   Token name;
   std::vector<Token> params;
@@ -62,6 +54,27 @@ struct Function : Stmt {
 
   void accept(StmtVisitor& visitor) const override {
     return visitor.visitFunction(*this);
+  }
+};
+
+struct Class : Stmt {
+  Token name;
+  std::unique_ptr<std::vector<std::unique_ptr<Function>>> methods;
+
+  explicit Class(Token name, std::unique_ptr<std::vector<std::unique_ptr<Function>>> methods) : name(name),  methods(std::move(methods))  {}
+
+  void accept(StmtVisitor& visitor) const override {
+    return visitor.visitClass(*this);
+  }
+};
+
+struct Expression : Stmt {
+  std::unique_ptr<Expr::Expr> expression;
+
+  explicit Expression(std::unique_ptr<Expr::Expr> expression) : expression(std::move(expression))  {}
+
+  void accept(StmtVisitor& visitor) const override {
+    return visitor.visitExpression(*this);
   }
 };
 

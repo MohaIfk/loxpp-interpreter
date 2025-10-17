@@ -70,6 +70,9 @@ ExprPtr Parser::assignment() {
       Token name = d->name;
       return std::make_unique<Expr::Assign>(name, std::move(value));
     }
+    if (auto d = dynamic_cast<Expr::Get*>(expr.get()); d != nullptr) {
+      return std::make_unique<Expr::Set>(std::move(d->object), d->name, std::move(value));
+    }
     error(equals, "Invalid assignment target.");
   }
   return expr;
@@ -172,6 +175,9 @@ ExprPtr Parser::call() {
 
       Token paren = consume(TokenType::RIGHT_PAREN, "Expect ')' after arguments.");
       expr = std::make_unique<Expr::Call>(std::move(expr), paren, std::move(arguments));
+    } else if (match(TokenType::DOT)) {
+      Token name = consume(TokenType::IDENTIFIER, "Expect property name after '.'.");
+      expr = std::make_unique<Expr::Get>(std::move(expr), name);
     } else {
       break;
     }
@@ -181,14 +187,15 @@ ExprPtr Parser::call() {
 }
 
 ExprPtr Parser::primary() {
-  if (match(TokenType::FALSE)) return std::make_unique<Expr::Literal>(false);
-  if (match(TokenType::TRUE)) return std::make_unique<Expr::Literal>(true);
-  if (match(TokenType::NIL)) return std::make_unique<Expr::Literal>(std::monostate{});
+  if (match(TokenType::FALSE)) return std::make_unique<Expr::Literal>(std::make_shared<Object>(false));
+  if (match(TokenType::TRUE)) return std::make_unique<Expr::Literal>(std::make_shared<Object>(true));
+  if (match(TokenType::NIL)) return std::make_unique<Expr::Literal>(std::make_shared<Object>(std::monostate{}));
 
   if (match(TokenType::NUMBER, TokenType::STRING)) {
     return std::make_unique<Expr::Literal>(previous().literal);
   }
 
+  if (match(TokenType::THIS)) return std::make_unique<Expr::This>(previous());
   if (match(TokenType::IDENTIFIER)) return std::make_unique<Expr::Variable>(previous());
 
   if (match(TokenType::LEFT_PAREN)) {
@@ -282,7 +289,7 @@ StmtPtr Parser::forStatement() {
     body = std::make_unique<Stmt::Block>(std::move(bodyStmts));
   }
 
-  if (condition == nullptr) condition = std::make_unique<Expr::Literal>(true);
+  if (condition == nullptr) condition = std::make_unique<Expr::Literal>(std::make_shared<Object>(true));
 
   body = std::make_unique<Stmt::While>(std::move(condition), std::move(body));
 
@@ -302,7 +309,7 @@ StmtPtr Parser::expressionStatement() {
   return std::make_unique<Stmt::Expression>(std::move(expr));
 }
 
-StmtPtr Parser::function(std::string kind) {
+std::unique_ptr<Stmt::Function> Parser::function(std::string kind) {
   Token name = consume(TokenType::IDENTIFIER, "Expect " + kind + " name.");
   consume(TokenType::LEFT_PAREN, "Expect '(' after " + kind + " name.");
   std::vector<Token> params;
@@ -333,6 +340,19 @@ StmtPtr Parser::varDeclaration() {
   return std::make_unique<Stmt::Var>(name, std::move(init));
 }
 
+StmtPtr Parser::classDeclaration() {
+  Token name = consume(TokenType::IDENTIFIER, "Expect class name.");
+  consume(TokenType::LEFT_BRACE, "Expect '{' before class declaration.");
+
+  auto methods = std::make_unique<std::vector<std::unique_ptr<Stmt::Function>>>();
+  while (!check(TokenType::RIGHT_BRACE) && !isAtEnd()) {
+    methods->push_back(std::move(function("method")));
+  }
+
+  consume(TokenType::RIGHT_BRACE, "Expect '}' after class body.");
+
+  return std::make_unique<Stmt::Class>(name, std::move(methods));
+}
 
 StmtPtr Parser::statement() {
   if (match(TokenType::FOR)) return forStatement();
@@ -347,6 +367,7 @@ StmtPtr Parser::statement() {
 
 StmtPtr Parser::declaration() {
   try {
+    if (match(TokenType::CLASS)) return classDeclaration();
     if (match(TokenType::FUN)) return function("function");
     if (match(TokenType::VAR)) return varDeclaration();
     return statement();
@@ -356,11 +377,11 @@ StmtPtr Parser::declaration() {
   }
 }
 
-std::vector<StmtPtr> Parser::parse() {
+std::shared_ptr<std::vector<StmtPtr>> Parser::parse() {
   try {
-    std::vector<StmtPtr> stmts;
+    auto stmts = std::make_shared<std::vector<StmtPtr>>();
     while (!isAtEnd()) {
-      stmts.push_back(declaration());
+      stmts->push_back(declaration());
     }
     return stmts;
   } catch (ParseError &e) {

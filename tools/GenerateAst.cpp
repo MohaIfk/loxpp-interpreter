@@ -101,17 +101,21 @@ int main(int argc, char **argv) {
     "Assign   ! Token name, std::unique_ptr<Expr> value",
     "Binary   ! std::unique_ptr<Expr> left, Token _operator, std::unique_ptr<Expr> right",
     "Call     ! std::unique_ptr<Expr> callee, Token paren, std::unique_ptr<std::vector<std::unique_ptr<Expr>>> arguments",
+    "Get      ! std::unique_ptr<Expr> object, Token name",
     "Grouping ! std::unique_ptr<Expr> expression",
-    "Literal  ! Object value",
+    "Literal  ! ObjPtr value",
     "Logical  ! std::unique_ptr<Expr> left, Token _operator, std::unique_ptr<Expr> right",
+    "Set      ! std::unique_ptr<Expr> object, Token name, std::unique_ptr<Expr> value",
+    "This     ! Token keyword",
     "Unary    ! Token _operator, std::unique_ptr<Expr> right",
     "Variable ! Token name"
-  }, {}, "Object");
+  }, {}, "ObjPtr");
 
   defineAst(outputDir, "Stmt", {
     "Block      ! std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> statements",
-    "Expression ! std::unique_ptr<Expr::Expr> expression",
     "Function   ! Token name, std::vector<Token> params, std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> body",
+    "Class      ! Token name, std::unique_ptr<std::vector<std::unique_ptr<Function>>> methods",
+    "Expression ! std::unique_ptr<Expr::Expr> expression",
     "If         ! std::unique_ptr<Expr::Expr> condition, std::unique_ptr<Stmt> thenBranch, std::unique_ptr<Stmt> elseBranch",
     "Print      ! std::unique_ptr<Expr::Expr> expression",
     "Return     ! Token keyword, std::unique_ptr<Expr::Expr> value",

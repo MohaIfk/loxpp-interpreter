@@ -1,4 +1,5 @@
 #pragma once
+#include "Token.h"
 
 class RuntimeError final : public std::runtime_error {
 public:
@@ -10,10 +11,10 @@ public:
 
 class Return final : public std::runtime_error {
 public:
-  Object obj;
+  ObjPtr obj;
   using std::runtime_error::runtime_error;
 
-  explicit Return(const Object &obj) : runtime_error(""), obj(obj) {};
+  explicit Return(const ObjPtr &obj) : runtime_error(""), obj(obj) {};
 };
 
 class ParseError: std::runtime_error {
