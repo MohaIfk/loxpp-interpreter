@@ -6,9 +6,9 @@
 #include "Errors.hpp"
 
 class Environment {
-  Environment* enclosing{};
   std::unordered_map<std::string, ObjPtr> values;
 public:
+  Environment* enclosing{};
   Environment();
   Environment(Environment&&) noexcept = default;
   Environment& operator=(Environment&&) noexcept = default;

@@ -92,6 +92,18 @@ ObjPtr Resolver::visitSet(const Expr::Set &expr) {
   return ObjPtr();
 }
 
+ObjPtr Resolver::visitSuper(const Expr::Super &expr) {
+  if (currentClass == ClassType::NONE) {
+    has_error = true;
+    error(expr.keyword, "Can't use 'super' outside of a class.");
+  } else if (currentClass != ClassType::SUBCLASS) {
+    has_error = true;
+    error(expr.keyword, "Can't use 'super' in a class with no superclass.");
+  }
+  resolveLocal(expr, expr.keyword);
+  return ObjPtr();
+}
+
 ObjPtr Resolver::visitThis(const Expr::This &expr) {
   if (currentClass == ClassType::NONE) {
     has_error = true;
@@ -137,6 +149,18 @@ void Resolver::visitClass(const Stmt::Class &stmt) {
   declare(stmt.name);
   define(stmt.name);
 
+  if (stmt.superclass != nullptr && stmt.name.lexeme == stmt.superclass->name.lexeme) {
+    has_error = true;
+    error(stmt.superclass->name, "A class can't inherit from itself.");
+  }
+
+  if (stmt.superclass != nullptr) {
+    currentClass = ClassType::SUBCLASS;
+    resolve(*stmt.superclass);
+    beginScope();
+    scopes.back()["super"] = true;
+  }
+
   beginScope();
   scopes.back()["this"] = true;
 
@@ -145,6 +169,7 @@ void Resolver::visitClass(const Stmt::Class &stmt) {
   }
 
   endScope();
+  if (stmt.superclass != nullptr) endScope();
   currentClass = enclosingClass;
 }
 

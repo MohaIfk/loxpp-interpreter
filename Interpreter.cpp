@@ -53,9 +53,10 @@ public:
 class LoxClass final : public LoxCallable, public std::enable_shared_from_this<LoxClass> {
   std::unordered_map<std::string, std::shared_ptr<LoxFunction>> methods;
   std::vector<std::shared_ptr<LoxInstance>> instances;
+  std::shared_ptr<LoxClass> superclass;
 public:
   std::string name;
-  explicit LoxClass(const std::string &name, const std::unordered_map<std::string, std::shared_ptr<LoxFunction>> &methods) : methods(methods), name(name) {}
+  explicit LoxClass(const std::string &name, std::shared_ptr<LoxClass> superclass, const std::unordered_map<std::string, std::shared_ptr<LoxFunction>> &methods) : methods(methods), superclass(superclass), name(name) {}
 
   int arity() override {
     const std::shared_ptr<LoxFunction> initializer = getFunction("init");
@@ -85,6 +86,9 @@ public:
   std::shared_ptr<LoxFunction> getFunction(const std::string &name) {
     auto it = methods.find(name);
     if (it == methods.end()) {
+      if (superclass != nullptr) {
+        return superclass->getFunction(name);
+      }
       return nullptr;
     }
     return it->second;
@@ -93,6 +97,9 @@ public:
   std::shared_ptr<LoxFunction> getStaticFunction(const std::string &name) {
     auto it = methods.find(name);
     if (it == methods.end()) {
+      if (superclass != nullptr) {
+        return superclass->getStaticFunction(name);
+      }
       return nullptr;
     }
     if (it->second->isStatic) {
@@ -382,6 +389,25 @@ ObjPtr Interpreter::visitSet(const Expr::Set &expr) {
   throw RuntimeError(expr.name, "Only instances have fields.");
 }
 
+ObjPtr Interpreter::visitSuper(const Expr::Super &expr) {
+  auto it = locals.find(&expr);
+  if (it == locals.end()) {
+    return std::make_shared<Object>(std::monostate{});
+  }
+  if (const auto sc = std::get_if<std::shared_ptr<LoxCallable>>(environment->get()->getAt(it->second, Token{TokenType::SUPER, "super", std::make_shared<Object>(std::monostate{}), 0 ,0}).get())) {
+    if (const auto superclass = dynamic_cast<LoxClass*>(sc->get())) {
+      if (const auto object = std::get_if<std::shared_ptr<LoxInstance>>(environment->get()->getAt(it->second, Token{TokenType::THIS, "this", std::make_shared<Object>(std::monostate{}), 0 ,0}).get())) {
+        const auto method = superclass->getFunction(expr.method.lexeme);
+        if (method == nullptr) {
+          throw RuntimeError(expr.method, "Undefined property '" + expr.method.lexeme + "'.");
+        }
+        return std::make_shared<Object>(method->bind(*this, *object));
+      }
+    }
+  }
+  return std::make_shared<Object>(std::monostate{});
+}
+
 ObjPtr Interpreter::visitThis(const Expr::This &expr) {
   return lookUpVariable(expr.keyword, expr);
 }
@@ -417,14 +443,45 @@ void Interpreter::visitFunction(const Stmt::Function &stmt) {
 }
 
 void Interpreter::visitClass(const Stmt::Class &stmt) {
+  ObjPtr superclass = nullptr;
+  std::shared_ptr<LoxClass> superclassptr = nullptr;
+  if (stmt.superclass != nullptr) {
+    superclass = evaluate(*stmt.superclass);
+    if (const auto object_class = std::get_if<std::shared_ptr<LoxCallable>>(superclass.get())) {
+      if (auto d = dynamic_cast<LoxClass*>(object_class->get()); d == nullptr) {
+        has_error = true;
+        throw RuntimeError(stmt.superclass->name, "Superclass must be a class.");
+      } else {
+        superclassptr = std::shared_ptr<LoxClass>(d);
+      }
+    } else {
+      has_error = true;
+      throw RuntimeError(stmt.superclass->name, "Superclass must be a class.");
+    }
+  }
+
   environment->get()->define(stmt.name.lexeme, std::make_shared<Object>(std::monostate{}));
+
+  std::shared_ptr<EnvironmentHandler> g = nullptr;
+  if (superclassptr != nullptr) {
+    const auto env = environmentPool.acquire();
+    env.get()->get()->setEnclosing(environment->get());
+    g = environment;
+    environment = env;
+    environment->get()->define("super", superclass);
+  }
+
   std::unordered_map<std::string, std::shared_ptr<LoxFunction>> methods;
   for (const auto& method: *stmt.methods) {
     const auto func = std::make_shared<LoxFunction>(method.get(), environment, (method->name.lexeme == "init"), method.get()->is_static);
     methods[method->name.lexeme] = func;
   }
 
-  const ObjPtr cls = std::make_shared<Object>(std::make_shared<LoxClass>(stmt.name.lexeme, methods));
+  const ObjPtr cls = std::make_shared<Object>(std::make_shared<LoxClass>(stmt.name.lexeme, superclassptr, methods));
+
+  if (superclassptr != nullptr) {
+    environment = g;
+  }
   environment->get()->assign(stmt.name, cls);
 }
 
@@ -459,7 +516,7 @@ void Interpreter::visitReturn(const Stmt::Return &stmt) {
 }
 
 void Interpreter::visitVar(const Stmt::Var &stmt) {
-  ObjPtr value = std::make_shared<Object>(std::monostate{});
+  auto value = std::make_shared<Object>(std::monostate{});
   if (stmt.initializer != nullptr) {
     value = evaluate(*stmt.initializer);
   }
@@ -474,7 +531,7 @@ void Interpreter::visitWhile(const Stmt::While &stmt) {
 }
 
 void Interpreter::visitBlock(const Stmt::Block &stmt) {
-  auto block_environment = environmentPool.acquire();
+  const auto block_environment = environmentPool.acquire();
   block_environment->get()->setEnclosing(environment->get());
   executeBlock(*stmt.statements, block_environment);
 }

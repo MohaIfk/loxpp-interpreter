@@ -60,9 +60,10 @@ struct Function : Stmt {
 
 struct Class : Stmt {
   Token name;
+  std::unique_ptr<Expr::Variable> superclass;
   std::unique_ptr<std::vector<std::unique_ptr<Function>>> methods;
 
-  explicit Class(Token name, std::unique_ptr<std::vector<std::unique_ptr<Function>>> methods) : name(name),  methods(std::move(methods))  {}
+  explicit Class(Token name, std::unique_ptr<Expr::Variable> superclass, std::unique_ptr<std::vector<std::unique_ptr<Function>>> methods) : name(name),  superclass(std::move(superclass)),  methods(std::move(methods))  {}
 
   void accept(StmtVisitor& visitor) const override {
     return visitor.visitClass(*this);

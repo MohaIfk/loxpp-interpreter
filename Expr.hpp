@@ -14,6 +14,7 @@ struct Grouping;
 struct Literal;
 struct Logical;
 struct Set;
+struct Super;
 struct This;
 struct Unary;
 struct Variable;
@@ -27,6 +28,7 @@ struct ExprVisitor {
   virtual ObjPtr visitLiteral(const Literal& expr) = 0;
   virtual ObjPtr visitLogical(const Logical& expr) = 0;
   virtual ObjPtr visitSet(const Set& expr) = 0;
+  virtual ObjPtr visitSuper(const Super& expr) = 0;
   virtual ObjPtr visitThis(const This& expr) = 0;
   virtual ObjPtr visitUnary(const Unary& expr) = 0;
   virtual ObjPtr visitVariable(const Variable& expr) = 0;
@@ -126,6 +128,17 @@ struct Set : Expr {
 
   ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitSet(*this);
+  }
+};
+
+struct Super : Expr {
+  Token keyword;
+  Token method;
+
+  explicit Super(Token keyword, Token method) : keyword(keyword),  method(method)  {}
+
+  ObjPtr accept(ExprVisitor& visitor) const override {
+    return visitor.visitSuper(*this);
   }
 };
 

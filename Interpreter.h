@@ -37,6 +37,7 @@ public:
   ObjPtr visitLiteral(const Expr::Literal& expr) override;
   ObjPtr visitLogical(const Expr::Logical &expr) override;
   ObjPtr visitSet(const Expr::Set &expr) override;
+  ObjPtr visitSuper(const Expr::Super &expr) override;
   ObjPtr visitThis(const Expr::This &expr) override;
   ObjPtr visitUnary(const Expr::Unary& expr) override;
   ObjPtr visitVariable(const Expr::Variable &expr) override;

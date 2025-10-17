@@ -106,6 +106,7 @@ int main(int argc, char **argv) {
     "Literal  ! ObjPtr value",
     "Logical  ! std::unique_ptr<Expr> left, Token _operator, std::unique_ptr<Expr> right",
     "Set      ! std::unique_ptr<Expr> object, Token name, std::unique_ptr<Expr> value",
+    "Super    ! Token keyword, Token method",
     "This     ! Token keyword",
     "Unary    ! Token _operator, std::unique_ptr<Expr> right",
     "Variable ! Token name"
@@ -114,7 +115,7 @@ int main(int argc, char **argv) {
   defineAst(outputDir, "Stmt", {
     "Block      ! std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> statements",
     "Function   ! Token name, std::vector<Token> params, std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> body, bool is_static",
-    "Class      ! Token name, std::unique_ptr<std::vector<std::unique_ptr<Function>>> methods",
+    "Class      ! Token name, std::unique_ptr<Expr::Variable> superclass, std::unique_ptr<std::vector<std::unique_ptr<Function>>> methods",
     "Expression ! std::unique_ptr<Expr::Expr> expression",
     "If         ! std::unique_ptr<Expr::Expr> condition, std::unique_ptr<Stmt> thenBranch, std::unique_ptr<Stmt> elseBranch",
     "Print      ! std::unique_ptr<Expr::Expr> expression",

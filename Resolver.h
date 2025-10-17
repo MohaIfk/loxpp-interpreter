@@ -17,7 +17,8 @@ class Resolver : public Expr::ExprVisitor, public Stmt::StmtVisitor {
   FunctionType currentFunction = FunctionType::NONE;
   enum class ClassType : std::uint8_t {
     NONE,
-    CLASS
+    CLASS,
+    SUBCLASS
   };
 
   ClassType currentClass = ClassType::NONE;
@@ -40,6 +41,7 @@ public:
   ObjPtr visitLiteral(const Expr::Literal &expr) override;
   ObjPtr visitLogical(const Expr::Logical &expr) override;
   ObjPtr visitSet(const Expr::Set &expr) override;
+  ObjPtr visitSuper(const Expr::Super &expr) override;
   ObjPtr visitThis(const Expr::This &expr) override;
   ObjPtr visitUnary(const Expr::Unary &expr) override;
 

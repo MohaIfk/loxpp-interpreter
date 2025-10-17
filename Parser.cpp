@@ -195,6 +195,13 @@ ExprPtr Parser::primary() {
     return std::make_unique<Expr::Literal>(previous().literal);
   }
 
+  if (match(TokenType::SUPER)) {
+    Token keyword = previous();
+    consume(TokenType::DOT, "Expect '.' after 'super'.");
+    Token method = consume(TokenType::IDENTIFIER, "Expect superclass method name.");
+    return std::make_unique<Expr::Super>(keyword, method);
+  }
+
   if (match(TokenType::THIS)) return std::make_unique<Expr::This>(previous());
   if (match(TokenType::IDENTIFIER)) return std::make_unique<Expr::Variable>(previous());
 
@@ -342,6 +349,13 @@ StmtPtr Parser::varDeclaration() {
 
 StmtPtr Parser::classDeclaration() {
   Token name = consume(TokenType::IDENTIFIER, "Expect class name.");
+
+  std::unique_ptr<Expr::Variable> superclass = nullptr;
+  if (match(TokenType::LESS)) {
+    consume(TokenType::IDENTIFIER, "Expect superclass name.");
+    superclass = std::make_unique<Expr::Variable>(previous());
+  }
+
   consume(TokenType::LEFT_BRACE, "Expect '{' before class declaration.");
 
   auto methods = std::make_unique<std::vector<std::unique_ptr<Stmt::Function>>>();
@@ -353,7 +367,7 @@ StmtPtr Parser::classDeclaration() {
 
   consume(TokenType::RIGHT_BRACE, "Expect '}' after class body.");
 
-  return std::make_unique<Stmt::Class>(name, std::move(methods));
+  return std::make_unique<Stmt::Class>(name, std::move(superclass), std::move(methods));
 }
 
 StmtPtr Parser::statement() {
