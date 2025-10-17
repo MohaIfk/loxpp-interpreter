@@ -40,9 +40,7 @@ public:
     how_many_f = 0;
   }
 
-  ~EnvironmentPool() {
-    info();
-  }
+  ~EnvironmentPool() {}
 
   void info() const {
     std::cout << "Env created: " << how_many << std::endl;

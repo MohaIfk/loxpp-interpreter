@@ -1,0 +1,103 @@
+// LTWI Example Program
+// This example demonstrates various features of the Lox language
+
+// Print statements
+print "Hello, LTWI!";
+print "This is a demonstration of Lox language features.";
+print "";
+
+// Variables and basic expressions
+var a = 10;
+var b = 5;
+print "Basic arithmetic:";
+print "a = " + a + ", b = " + b;
+print "a + b = " + (a + b);
+print "a - b = " + (a - b);
+print "a * b = " + (a * b);
+print "a / b = " + (a / b);
+print "";
+
+// Control flow
+print "Control flow:";
+if (a > b) {
+  print "a is greater than b";
+} else {
+  print "a is not greater than b";
+}
+
+var i = 1;
+print "While loop counting from 1 to 5:";
+while (i <= 5) {
+  print i;
+  i = i + 1;
+}
+print "";
+
+// Functions
+print "Functions:";
+fun add(x, y) {
+  return x + y;
+}
+
+fun factorial(n) {
+  if (n <= 1) return 1;
+  return n * factorial(n - 1);
+}
+
+print "add(5, 3) = " + add(5, 3);
+print "factorial(5) = " + factorial(5);
+print "";
+
+// Closures
+print "Closures:";
+fun makeCounter() {
+  var count = 0;
+  fun counter() {
+    count = count + 1;
+    return count;
+  }
+  return counter;
+}
+
+var counter = makeCounter();
+print counter(); // 1
+print counter(); // 2
+print counter(); // 3
+print "";
+
+// Classes and inheritance
+print "Classes and inheritance:";
+class Animal {
+  init(name) {
+    this.name = name;
+  }
+  
+  speak() {
+    return "Animal sound";
+  }
+  
+  getName() {
+    return this.name;
+  }
+}
+
+class Dog < Animal {
+  init(name, breed) {
+    super.init(name);
+    this.breed = breed;
+  }
+  
+  speak() {
+    return "Woof!";
+  }
+  
+  getBreed() {
+    return this.breed;
+  }
+}
+
+var animal = Animal("Generic Animal");
+print animal.getName() + " says: " + animal.speak();
+
+var dog = Dog("Buddy", "Golden Retriever");
+print dog.getName() + " the " + dog.getBreed() + " says: " + dog.speak();
