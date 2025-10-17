@@ -96,7 +96,10 @@ ObjPtr Resolver::visitThis(const Expr::This &expr) {
   if (currentClass == ClassType::NONE) {
     has_error = true;
     error(expr.keyword, "Can't use 'this' outside of a class.");
-  }
+  } // else if (currentFunction == FunctionType::STATIC_METHOD) {
+  //   has_error = true;
+  //   error(expr.keyword, "Can't use 'this' inside a static method.");
+  // }
   resolveLocal(expr, expr.keyword);
   return ObjPtr();
 }
@@ -138,7 +141,7 @@ void Resolver::visitClass(const Stmt::Class &stmt) {
   scopes.back()["this"] = true;
 
   for (const auto& method: *stmt.methods) {
-    resolveFunction(*method, (method->name.lexeme == "init" ? FunctionType::INITIALIZER : FunctionType::METHOD));
+    resolveFunction(*method, (method->name.lexeme == "init" ? FunctionType::INITIALIZER : (method->is_static ? FunctionType::STATIC_METHOD : FunctionType::METHOD)));
   }
 
   endScope();

@@ -78,7 +78,7 @@ struct Get : Expr {
   std::unique_ptr<Expr> object;
   Token name;
 
-  explicit Get(std::unique_ptr<Expr> ObjPtr, Token name) : object(std::move(ObjPtr)),  name(name)  {}
+  explicit Get(std::unique_ptr<Expr> object, Token name) : object(std::move(object)),  name(name)  {}
 
   ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitGet(*this);
@@ -122,7 +122,7 @@ struct Set : Expr {
   Token name;
   std::unique_ptr<Expr> value;
 
-  explicit Set(std::unique_ptr<Expr> ObjPtr, Token name, std::unique_ptr<Expr> value) : object(std::move(ObjPtr)),  name(name),  value(std::move(value))  {}
+  explicit Set(std::unique_ptr<Expr> object, Token name, std::unique_ptr<Expr> value) : object(std::move(object)),  name(name),  value(std::move(value))  {}
 
   ObjPtr accept(ExprVisitor& visitor) const override {
     return visitor.visitSet(*this);

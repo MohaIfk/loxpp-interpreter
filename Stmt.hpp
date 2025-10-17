@@ -49,8 +49,9 @@ struct Function : Stmt {
   Token name;
   std::vector<Token> params;
   std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> body;
+  bool is_static;
 
-  explicit Function(Token name, std::vector<Token> params, std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> body) : name(name),  params(params),  body(std::move(body))  {}
+  explicit Function(Token name, std::vector<Token> params, std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> body, bool is_static) : name(name),  params(params),  body(std::move(body)),  is_static(is_static)  {}
 
   void accept(StmtVisitor& visitor) const override {
     return visitor.visitFunction(*this);

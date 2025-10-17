@@ -309,7 +309,7 @@ StmtPtr Parser::expressionStatement() {
   return std::make_unique<Stmt::Expression>(std::move(expr));
 }
 
-std::unique_ptr<Stmt::Function> Parser::function(std::string kind) {
+std::unique_ptr<Stmt::Function> Parser::function(std::string kind, bool is_static = false) {
   Token name = consume(TokenType::IDENTIFIER, "Expect " + kind + " name.");
   consume(TokenType::LEFT_PAREN, "Expect '(' after " + kind + " name.");
   std::vector<Token> params;
@@ -326,7 +326,7 @@ std::unique_ptr<Stmt::Function> Parser::function(std::string kind) {
 
   consume(TokenType::LEFT_BRACE, "Expect '{' before " + kind + " body.");
   auto body = block();
-  return std::make_unique<Stmt::Function>(name, params, std::move(body));
+  return std::make_unique<Stmt::Function>(name, params, std::move(body), is_static);
 }
 
 StmtPtr Parser::varDeclaration() {
@@ -346,7 +346,9 @@ StmtPtr Parser::classDeclaration() {
 
   auto methods = std::make_unique<std::vector<std::unique_ptr<Stmt::Function>>>();
   while (!check(TokenType::RIGHT_BRACE) && !isAtEnd()) {
-    methods->push_back(std::move(function("method")));
+    bool is_static = false;
+    if (match(TokenType::CLASS)) is_static = true;
+    methods->push_back(std::move(function("method", is_static)));
   }
 
   consume(TokenType::RIGHT_BRACE, "Expect '}' after class body.");

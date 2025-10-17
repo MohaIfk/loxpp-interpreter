@@ -5,12 +5,15 @@ class LoxFunction final : public LoxCallable, public std::enable_shared_from_thi
   std::shared_ptr<EnvironmentHandler> closure;
   bool isInitializer;
 public:
-  explicit LoxFunction(const Stmt::Function* declaration, const std::shared_ptr<EnvironmentHandler> &closure, const bool isInitializer = false) : declaration(declaration), closure(closure), isInitializer(isInitializer) {}
+  bool isStatic;
+
+  explicit LoxFunction(const Stmt::Function* declaration, const std::shared_ptr<EnvironmentHandler> &closure, const bool isInitializer = false, const bool isStatic = false) : declaration(declaration), closure(closure), isInitializer(isInitializer), isStatic(isStatic) {}
   ~LoxFunction() override {};
 
   int arity() override {
     return declaration->params.size();
   }
+
   ObjPtr call(Interpreter &interpreter, std::vector<ObjPtr> &arguments) override {
     const auto environment = interpreter.environmentPool.acquire();
     environment->get()->setEnclosing(closure->get());
@@ -28,10 +31,17 @@ public:
     return nil;
   }
 
+  void defineThis(const ObjPtr &obj) {
+    closure->get()->define("this", obj);
+  }
+
   std::shared_ptr<LoxFunction> bind(Interpreter &interpreter, std::shared_ptr<LoxInstance> instance) {
     auto environment = interpreter.environmentPool.acquire();
     environment->get()->setEnclosing(closure->get());
-    environment->get()->define("this", std::make_shared<Object>(instance));
+    auto fun = std::make_shared<LoxFunction>(declaration, environment, isInitializer);
+    if (!isStatic) environment->get()->define("this", std::make_shared<Object>(instance));
+    return fun;
+    fun->defineThis(std::make_shared<Object>(instance));
     return std::make_shared<LoxFunction>(declaration, environment, isInitializer);
   }
 
@@ -79,6 +89,18 @@ public:
     }
     return it->second;
   }
+
+  std::shared_ptr<LoxFunction> getStaticFunction(const std::string &name) {
+    auto it = methods.find(name);
+    if (it == methods.end()) {
+      return nullptr;
+    }
+    if (it->second->isStatic) {
+      it->second->defineThis(std::make_shared<Object>(shared_from_this()));
+      return it->second;
+    }
+    return nullptr;
+  }
 };
 
 class LoxInstance : public std::enable_shared_from_this<LoxInstance> {
@@ -101,8 +123,7 @@ public:
       return it->second;
     }
 
-    auto methods = klass->getFunction(name.lexeme);
-    if (methods != nullptr)
+    if (auto methods = klass->getFunction(name.lexeme); methods != nullptr)
       return std::make_shared<Object>(methods->bind(interpreter, shared_from_this()));
 
     throw RuntimeError(name, "Undefined property '" + name.lexeme + "'.");
@@ -320,6 +341,13 @@ ObjPtr Interpreter::visitGet(const Expr::Get &expr) {
   if (const auto object_ins = std::get_if<std::shared_ptr<LoxInstance>>(object.get())) {
     return object_ins->get()->get(*this, expr.name);
   }
+  if (const auto object_class = std::get_if<std::shared_ptr<LoxCallable>>(object.get())) {
+    if (auto _class = dynamic_cast<LoxClass*>(object_class->get())) {
+      if (auto function = _class->getStaticFunction(expr.name.lexeme); function != nullptr) {
+        return std::make_shared<Object>(function);
+      }
+    }
+  }
   throw RuntimeError(expr.name, "Only instances have properties.");
 }
 
@@ -392,7 +420,7 @@ void Interpreter::visitClass(const Stmt::Class &stmt) {
   environment->get()->define(stmt.name.lexeme, std::make_shared<Object>(std::monostate{}));
   std::unordered_map<std::string, std::shared_ptr<LoxFunction>> methods;
   for (const auto& method: *stmt.methods) {
-    const auto func = std::make_shared<LoxFunction>(method.get(), environment, (method->name.lexeme == "init"));
+    const auto func = std::make_shared<LoxFunction>(method.get(), environment, (method->name.lexeme == "init"), method.get()->is_static);
     methods[method->name.lexeme] = func;
   }
 

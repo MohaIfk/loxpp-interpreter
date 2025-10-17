@@ -46,7 +46,7 @@ class Parser {
   StmtPtr whileStatement();
   StmtPtr forStatement();
   StmtPtr expressionStatement();
-  std::unique_ptr<Stmt::Function> function(std::string kind);
+  std::unique_ptr<Stmt::Function> function(std::string kind, bool is_static);
   StmtPtr varDeclaration();
   StmtPtr classDeclaration();
   StmtPtr statement();

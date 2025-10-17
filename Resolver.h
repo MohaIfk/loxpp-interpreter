@@ -11,7 +11,8 @@ class Resolver : public Expr::ExprVisitor, public Stmt::StmtVisitor {
     NONE,
     FUNCTION,
     INITIALIZER,
-    METHOD
+    METHOD,
+    STATIC_METHOD
   };
   FunctionType currentFunction = FunctionType::NONE;
   enum class ClassType : std::uint8_t {

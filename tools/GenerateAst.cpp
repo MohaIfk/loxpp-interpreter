@@ -113,7 +113,7 @@ int main(int argc, char **argv) {
 
   defineAst(outputDir, "Stmt", {
     "Block      ! std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> statements",
-    "Function   ! Token name, std::vector<Token> params, std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> body",
+    "Function   ! Token name, std::vector<Token> params, std::unique_ptr<std::vector<std::unique_ptr<Stmt>>> body, bool is_static",
     "Class      ! Token name, std::unique_ptr<std::vector<std::unique_ptr<Function>>> methods",
     "Expression ! std::unique_ptr<Expr::Expr> expression",
     "If         ! std::unique_ptr<Expr::Expr> condition, std::unique_ptr<Stmt> thenBranch, std::unique_ptr<Stmt> elseBranch",
