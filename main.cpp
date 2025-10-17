@@ -85,25 +85,21 @@ void tokenizePrompt() {
 }
 
 int main(const int argc, const char* argv[]) {
+  if (argc > 2) {
+    std::cerr << "Usage: ./ltwi [input_file]" << std::endl;
+    return 64;
+  }
   if (argc == 2 && std::strcmp(argv[1], "--version") == 0) {
     showVersion();
     return 0;
   }
-  if (argc < 2 or argc > 3) {
-    std::cerr << "Usage: ./ltwi tokenize [input_file]" << std::endl;
-    return 64;
+  if (argc == 2 && std::strcmp(argv[1], "--help") == 0) {
+    std::cerr << "Usage: ./ltwi [input_file]" << std::endl;
   }
-
-  const std::string commode = argv[1];
-  if (commode == "tokenize") {
-    if (argc == 3)
-      tokenizeFile(argv[2]);
-    else
-      tokenizePrompt();
-  }  else {
-    std::cerr << "Usage: ./ltwi tokenize [input_file]" << std::endl;
-    return 64;
+  if (argc == 1) {
+    tokenizePrompt();
+  } else {
+    tokenizeFile(argv[1]);
   }
-
   return 0;
 }
